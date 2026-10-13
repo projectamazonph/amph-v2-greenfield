@@ -12,6 +12,16 @@
 -- No production data was written to redun before deletion (the feature
 -- never shipped to a populated environment per the delete commits), so
 -- there is no backfill to write here.
+--
+-- Production deploy note: PR #656 deleted the prior
+-- 20260929180000_story_163_worksheet_entries migration file and added
+-- this one. Production's _prisma_migrations table still has the deleted
+-- migration applied (with the wide-row worksheet_entries table), so
+-- prisma migrate deploy on Vercel would otherwise fail with "table
+-- worksheet_entries already exists" once the drift is reconciled. The
+-- DROP IF EXISTS here lets this migration land cleanly against both
+-- a fresh database and one that still has the old wide-row table.
+DROP TABLE IF EXISTS "worksheet_entries" CASCADE;
 
 CREATE TABLE "worksheet_entries" (
     "id"         TEXT NOT NULL,
