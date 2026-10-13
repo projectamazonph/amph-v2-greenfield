@@ -62,6 +62,10 @@ The whole-repo review in `docs/audit-2026-12-06-repo-review.md` reported three P
 - `src/lib/toolBridge.ts` and `src/lib/glossary.ts` remain dead code whose only importer is their own test. Wiring either is a product decision.
 - Six `src/domain/curriculum/__tests__` files still import `@/infra/content/NodeContentReader`. They assert contracts against the real curriculum files on disk, so the dependency is inherent to what they check.
 
+### LEARN-050 second-half resource pack (3 more resources shipped, 6 of 6)
+
+The three placeholder resources from PR #683 now have a real worked example and a blank working copy. Negative Keyword Log anchors to Module 2 lesson 2.3 / Module 7 lesson 7.2 and walks through 13 real entries on the Acme Co. auto-water-bottle account; ACoS / Bid Calculator anchors to Module 1 lesson 1.3 and walks the math on ASIN B0CXYZ1234 after a supplier price change (margin shifted 35% → 30%, max CPC dropped ₱50.75 → ₱43.50, working CPC ₱36.25); PPC Account Onboarding SOP anchors to Module 0 lesson 0.5 and walks the seven-step kickoff call with Maria Santos at Acme Co. Seeder descriptions drop the "in progress" framing. The seeder test now checks all 6 files for the "worked example" + "blank working copy" pair and a new negative check ensures no shipped file can silently re-introduce the placeholder marker. 12/12 unit tests pass.
+
 ### LEARN-050 first job-ready resource pack (3 of 6 shipped)
 
 Wave 5 closes with the sixth simulator on `/tools`. Connected-Account mirrors a mock Amazon Advertising API: the published scenario carries a campaign snapshot (per-keyword economics) and a recent Search Term Report, the student adjusts bids and triages, and `gradeAttempt()` scores the response against ground truth baked into the scenario. No live Amazon account is ever touched — the scenario is the only source of truth for what the student sees, so there is nothing to forge and nothing to leak.

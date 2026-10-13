@@ -100,11 +100,14 @@ describe("seed-learn-050-resources", () => {
     }
   });
 
-  it("the three shipped resources have a Worked example block", () => {
+  it("every shipped resource has a Worked example block", () => {
     const shipped = [
       "campaign-pre-flight-checklist.md",
       "keyword-scoring-worksheet.md",
       "weekly-client-report.md",
+      "negative-keyword-log.md",
+      "acos-bid-calculator.md",
+      "ppc-account-onboarding-sop.md",
     ];
     for (const filename of shipped) {
       const contents = readFileSync(resolve(PACK_DIR, filename), "utf8");
@@ -116,11 +119,14 @@ describe("seed-learn-050-resources", () => {
     }
   });
 
-  it("the three shipped resources have a blank working copy", () => {
+  it("every shipped resource has a blank working copy", () => {
     const shipped = [
       "campaign-pre-flight-checklist.md",
       "keyword-scoring-worksheet.md",
       "weekly-client-report.md",
+      "negative-keyword-log.md",
+      "acos-bid-calculator.md",
+      "ppc-account-onboarding-sop.md",
     ];
     for (const filename of shipped) {
       const contents = readFileSync(resolve(PACK_DIR, filename), "utf8");
@@ -131,15 +137,21 @@ describe("seed-learn-050-resources", () => {
     }
   });
 
-  it("the three placeholder resources are clearly marked as in progress", () => {
-    const placeholders = [
+  it("no shipped resource carries the placeholder 'in progress' marker", () => {
+    const shipped = [
+      "campaign-pre-flight-checklist.md",
+      "keyword-scoring-worksheet.md",
+      "weekly-client-report.md",
       "negative-keyword-log.md",
       "acos-bid-calculator.md",
       "ppc-account-onboarding-sop.md",
     ];
-    for (const filename of placeholders) {
+    for (const filename of shipped) {
       const contents = readFileSync(resolve(PACK_DIR, filename), "utf8");
-      expect(contents.toLowerCase()).toContain("in progress");
+      // Once a resource is shipped, the placeholder copy is gone.
+      // A regression that re-introduces the placeholder will fail
+      // the suite even if a future edit updates the seeder header.
+      expect(contents.toLowerCase()).not.toContain("in progress");
     }
   });
 
@@ -150,9 +162,7 @@ describe("seed-learn-050-resources", () => {
         // Cross-cutting resource: the seeder must spell out `null`,
         // not leave the field empty (which would make the field
         // ambiguous in source).
-        const anchorMatcher = new RegExp(
-          `id:\\s*"${id}"[\\s\\S]*?associatedLessonSlug:\\s*null`,
-        );
+        const anchorMatcher = new RegExp(`id:\\s*"${id}"[\\s\\S]*?associatedLessonSlug:\\s*null`);
         expect(source).toMatch(anchorMatcher);
       } else {
         const anchorMatcher = new RegExp(
