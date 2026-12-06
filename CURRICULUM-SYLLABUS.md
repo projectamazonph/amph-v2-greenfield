@@ -47,22 +47,22 @@ Every lesson that asks you to "make the call yourself" ends with one of these tw
 
 ### SimGrid library (free, no enrollment gate)
 
-| Sim                    | What it drills                                                          | Surface                                     |
-| ---------------------- | ----------------------------------------------------------------------- | ------------------------------------------- |
-| **BuyBox Dojo**        | Optimize a listing and run a 7-day PPC pressure test.                   | `/practice/simgrid/listing.html`            |
-| **AdConsole Pro**      | Full Sponsored Ads console, hour-by-hour auction.                       | `/practice/simgrid/ad-console.html`         |
-| **Keyword Lab**        | Research, build a hit list, rank keywords.                              | `/practice/simgrid/keyword-lab.html`        |
-| **Campaign Architect** | Turn a product brief into structure, targets, guardrails.               | `/practice/simgrid/campaign-architect.html` |
-| **Search Term Triage** | 8, 12, or 16 terms a round; defend each decision.                       | `/practice/simgrid/search-triage.html`      |
-| **Bid Decisions**      | Read clicks, spend, sales, ACOS, ROAS, confidence before moving.        | `/practice/simgrid/bid-decisions.html`      |
-| **Pacing Deck**        | Set day-parting and watch the daily-budget flight log.                  | `/practice/simgrid/pacing-deck.html`        |
-| **Bulk File**          | Upload, validate, get graded the way Amazon grades uploads.             | `/practice/simgrid/bulk-file.html`          |
-| **SQP Studio**         | Read search-query performance and conversion signals.                   | `/practice/simgrid/sqp-studio.html`         |
-| **Account Audit**      | Rank urgency and pick the safest next action for waste, scale, listing. | `/practice/simgrid/account-audit.html`      |
-| **Client Onboarding**  | Turn a handoff into access, KPI, product facts, approval rules.         | `/practice/simgrid/client-onboarding.html`  |
-| **Capstone**           | Run the full PPC workflow end-to-end.                                   | `/practice/simgrid/capstone-sequence.html`  |
+| Sim                    | What it drills                                                          | Surface                             |
+| ---------------------- | ----------------------------------------------------------------------- | ----------------------------------- |
+| **BuyBox Dojo**        | Optimize a listing and run a 7-day PPC pressure test.                   | `/practice/listing.html`            |
+| **AdConsole Pro**      | Full Sponsored Ads console, hour-by-hour auction.                       | `/practice/ad-console.html`         |
+| **Keyword Lab**        | Research, build a hit list, rank keywords.                              | `/practice/keyword-lab.html`        |
+| **Campaign Architect** | Turn a product brief into structure, targets, guardrails.               | `/practice/campaign-architect.html` |
+| **Search Term Triage** | 8, 12, or 16 terms a round; defend each decision.                       | `/practice/search-triage.html`      |
+| **Bid Decisions**      | Read clicks, spend, sales, ACOS, ROAS, confidence before moving.        | `/practice/bid-decisions.html`      |
+| **Pacing Deck**        | Set day-parting and watch the daily-budget flight log.                  | `/practice/pacing-deck.html`        |
+| **Bulk File**          | Upload, validate, get graded the way Amazon grades uploads.             | `/practice/bulk-file.html`          |
+| **SQP Studio**         | Read search-query performance and conversion signals.                   | `/practice/sqp-studio.html`         |
+| **Account Audit**      | Rank urgency and pick the safest next action for waste, scale, listing. | `/practice/account-audit.html`      |
+| **Client Onboarding**  | Turn a handoff into access, KPI, product facts, approval rules.         | `/practice/client-onboarding.html`  |
+| **Capstone**           | Run the full PPC workflow end-to-end.                                   | `/practice/capstone-sequence.html`  |
 
-Hub page with status pills: `/practice/simgrid`.
+Hub page with status pills: `/practice`.
 
 ---
 
