@@ -46,6 +46,7 @@ import {
   type WorksheetFieldSpec,
 } from "@/components/lesson";
 import { directivePlugin } from "@/lib/mdx/directive-plugin";
+import { selfCheckPlugin, type SelfCheckAttrs } from "@/lib/mdx/self-check-plugin";
 import type {
   Lesson,
   LessonContent as DomainLessonContent,
@@ -128,6 +129,7 @@ interface AmphBlockProps {
   "data-amph-reveal-mode"?: "always" | "after-choice";
   "data-amph-body"?: string;
   "data-amph-lesson"?: string;
+  "data-amph-props"?: string;
   children?: ReactNode;
 }
 
@@ -148,9 +150,37 @@ function parseAmphJson<T>(body: string): T | null {
   }
 }
 
-function renderAmphDiv(props: AmphBlockProps): ReactElement | null {
+function renderAmphDiv(props: AmphBlockProps, lessonSlug?: string): ReactElement | null {
   const block = props["data-amph-block"];
   if (!block) return <div>{props.children}</div>;
+
+  // selfCheckPlugin converts authored `<SelfCheck ... />` blocks into this
+  // shape. The attribute may still carry HTML entities, so fall back to an
+  // unescaped parse before giving up.
+  if (block === "self-check") {
+    const rawProps = props["data-amph-props"] ?? "";
+    const data =
+      parseAmphJson<SelfCheckAttrs>(rawProps) ??
+      parseAmphJson<SelfCheckAttrs>(
+        rawProps
+          .replace(/&quot;/g, '"')
+          .replace(/&#39;/g, "'")
+          .replace(/&lt;/g, "<")
+          .replace(/&gt;/g, ">")
+          .replace(/&amp;/g, "&"),
+      );
+    if (!data) return null;
+    return (
+      <SelfCheck
+        id={data.id}
+        prompt={data.prompt}
+        options={data.options}
+        answerIndex={data.answerIndex}
+        explanation={data.explanation}
+        lessonSlug={lessonSlug}
+      />
+    );
+  }
 
   if (block === "trade-off") {
     let rows: { label: string; value: string }[] | undefined;
@@ -608,7 +638,6 @@ function renderAmphDiv(props: AmphBlockProps): ReactElement | null {
 
 const markdownComponents = {
   div: renderAmphDiv,
-  SelfCheck,
 } as const;
 
 function stripDuplicateLeadingTitle(body: string, title: string): string {
@@ -636,17 +665,18 @@ function TextContent({
   const bodyWithoutDuplicateTitle = stripDuplicateLeadingTitle(body, title);
   // LEARN-040: inject the lesson identifier into every SelfCheck so
   // answers are tracked best-effort without changing MDX content.
+  // LEARN-040: the lesson identifier reaches every SelfCheck through the
+  // div handler, because selfCheckPlugin emits a data-amph-block node rather
+  // than a component the markdown renderer could match by tag name.
   const components = {
     ...markdownComponents,
-    SelfCheck: (props: React.ComponentProps<typeof SelfCheck>) => (
-      <SelfCheck {...props} lessonSlug={lessonSlug} />
-    ),
+    div: (props: AmphBlockProps) => renderAmphDiv(props, lessonSlug),
   };
 
   return (
     <div className={styles.prose}>
       <ReactMarkdown
-        remarkPlugins={[directivePlugin, remarkGfm]}
+        remarkPlugins={[selfCheckPlugin, directivePlugin, remarkGfm]}
         rehypePlugins={[rehypeRaw]}
         components={components}
       >
