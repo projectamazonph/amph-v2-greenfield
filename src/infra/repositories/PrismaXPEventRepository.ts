@@ -42,6 +42,44 @@ export class PrismaXPEventRepository implements IXPEventRepository {
     }
   }
 
+  /**
+   * Sum a user's XP in the database. The caller used to read every
+   * event and add them up in JS, which loads the whole XP history of
+   * the user on every dashboard render.
+   */
+  async sumForUser(userId: string): Promise<Result<number, XPEventError>> {
+    try {
+      const aggregate = await this.db.xPEvent.aggregate({
+        where: { userId },
+        _sum: { amount: true },
+      });
+      return Result.ok(aggregate._sum.amount ?? 0);
+    } catch (err: unknown) {
+      return Result.err({ kind: "db_error", message: String(err) });
+    }
+  }
+
+  /**
+   * Read a bounded window of a user's XP events. Used for the
+   * "active days" streak buckets, which only need the last few days.
+   */
+  async findRecentByUserId(
+    userId: string,
+    since: Date,
+    limit: number,
+  ): Promise<Result<readonly XPEvent[], XPEventError>> {
+    try {
+      const rows = await this.db.xPEvent.findMany({
+        where: { userId, createdAt: { gte: since } },
+        orderBy: { createdAt: "desc" },
+        take: limit,
+      });
+      return Result.ok(rows.map((r) => this.mapRow(r)));
+    } catch (err: unknown) {
+      return Result.err({ kind: "db_error", message: String(err) });
+    }
+  }
+
   // ── Private helpers ────────────────────────────────────────
 
   private mapRow(row: {

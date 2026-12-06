@@ -80,3 +80,10 @@ package-lock.json
 
 # git worktrees (created by AI agents working in isolation)
 .worktrees/
+
+# root scratch output from tooling sessions (never commit these)
+/cred-output.txt
+/tmp-*.md
+/tmp-*.mjs
+/push-pending-branches.sh
+/scripts/.archive-*/

@@ -296,7 +296,7 @@ Certificate management lives at `/admin/certificates` (STORY-092), driven by the
 
 ### List page (`/admin/certificates`)
 
-Table of every issued certificate: student (name + email + user id), course (title + course id), status (active/revoked badge), issued date, verification hash (truncated to `abcdef12...wxyz` form, with the full hash in the `title` attribute), and a View link to the detail page. Tab nav at the top: All | Active | Revoked, each showing a live count from `AdminListCertificates.execute({ status })`. Empty state shows "No certificates match the current filter."
+Table of every issued certificate: student (name + email + user id), course (title + course id), status (active/revoked badge), issued date, verification hash (truncated to `abcdef12...wxyz` form, with the full hash in the `title` attribute), and a View link to the detail page. Tab nav at the top: All | Active | Revoked, each showing a live count from the repository's `countByStatus()`, so the tabs no longer run three full list reads per load. Under the tabs sit a URL-driven search box (`?search=`, matching student id, course id or verification hash) and a pager (`?page=`, 25 per page, "Showing X to Y of Z certificates"); a new search resets to page 1. The list is paginated in the database through `ICertificateRepository.listPaged`, so only one page of certificates and its student and course lookups are hydrated. The empty state distinguishes "No certificates have been issued yet." from "No certificates match this search."
 
 ### Detail page (`/admin/certificates/[id]`)
 

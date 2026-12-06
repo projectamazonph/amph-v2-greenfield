@@ -158,27 +158,30 @@ describe("useUnsavedChanges", () => {
     expect(clickEvent.defaultPrevented).toBe(false);
   });
 
-  // S11: React 18 strict-mode double-mount must not accumulate listeners.
-  // The AbortController abort call clears the signal so cleanup always fires
-  // before the next effect run. Skipped here because jsdom does not implement
-  // full History-API navigation (next/link uses it), which causes rerender to
-  // throw in the test environment.
-  it.skip("S11: does not accumulate listeners on strict-mode double-mount", () => {
-    const { unmount, rerender } = render(<TestComponent />);
-    const firstMountCallCount = addEventListenerSpy.mock.calls.length;
-    expect(firstMountCallCount).toBeGreaterThan(0);
+  // S11: a remount must not accumulate listeners. The component under test
+  // renders plain anchors, so no History-API navigation is involved. A
+  // fresh render is used for the second mount because rerender() on an
+  // unmounted root is not a valid React call.
+  it("S11: does not accumulate listeners across a mount and remount", () => {
+    const clickAdds = () =>
+      addEventListenerSpy.mock.calls.filter(
+        (call: readonly unknown[]) => call[0] === "click" && call[2] === true,
+      ).length;
+    const clickRemoves = () =>
+      removeEventListenerSpy.mock.calls.filter(
+        (call: readonly unknown[]) => call[0] === "click" && call[2] === true,
+      ).length;
 
-    // Simulate strict mode unmount
-    unmount();
+    const first = render(<TestComponent />);
+    expect(clickAdds()).toBe(1);
 
-    const afterUnmountCallCount = removeEventListenerSpy.mock.calls.length;
-    expect(afterUnmountCallCount).toBeGreaterThan(0);
+    first.unmount();
+    expect(clickRemoves()).toBe(1);
 
-    // Second mount
-    rerender(<TestComponent />);
-
-    const secondMountCallCount = addEventListenerSpy.mock.calls.length;
-    // Should register exactly one new listener (not two)
-    expect(secondMountCallCount).toBe(firstMountCallCount + 1);
+    render(<TestComponent />);
+    // Exactly one new registration, with the first one already removed:
+    // the capture-phase click listener does not pile up across mounts.
+    expect(clickAdds()).toBe(2);
+    expect(clickRemoves()).toBe(1);
   });
 });

@@ -101,8 +101,8 @@ function makeLesson(
           : {
               questions: [{ id: "q1", prompt: "Q1?", options: ["A", "B"], correctOptionIndex: 0 }],
             },
-      displayOrder: overrides.displayOrder ?? 1,
-      plannedMinutes: overrides.plannedMinutes,
+    displayOrder: overrides.displayOrder ?? 1,
+    plannedMinutes: overrides.plannedMinutes,
   });
   if (!result.ok) throw new Error(`Test setup error: createLesson failed: ${result.error.kind}`);
   return result.value;
@@ -306,7 +306,8 @@ describe("GetCatalogCourse", () => {
     await moduleRepo.create(mod);
 
     const stubLessonRepo = Object.assign({}, lessonRepo, {
-      findByModuleId: async () => Result.err({ kind: "db_error", message: "Lesson DB error" }),
+      findSummariesByModuleIds: async () =>
+        Result.err({ kind: "db_error", message: "Lesson DB error" }),
     });
 
     const stubUseCase = new GetCatalogCourse({
@@ -320,6 +321,34 @@ describe("GetCatalogCourse", () => {
     if (result.ok) return;
     expect(result.error.kind).toBe("db_error");
     expect((result.error as { message: string }).message).toBe("Lesson DB error");
+  });
+
+  // ── Batched lesson read ──────────────────────────────────────────────────────
+
+  it("reads every module's lessons in one batched call", async () => {
+    const course = makeCourse({ id: "batch-cd", slug: "batch-slug", title: "Batch Course" });
+    courseRepo.seed([course]);
+    await moduleRepo.create(makeModule({ id: "batch-mod-1", courseId: "batch-cd" }));
+    await moduleRepo.create(makeModule({ id: "batch-mod-2", courseId: "batch-cd" }));
+
+    const calls: string[][] = [];
+    const spyRepo = Object.assign({}, lessonRepo, {
+      findSummariesByModuleIds: async (ids: readonly string[]) => {
+        calls.push([...ids]);
+        return lessonRepo.findSummariesByModuleIds(ids);
+      },
+    });
+
+    const spyUseCase = new GetCatalogCourse({
+      courseRepo,
+      moduleRepo,
+      lessonRepo: spyRepo as InMemoryLessonRepository,
+    });
+
+    const result = await spyUseCase.execute("batch-slug");
+    expect(result.ok).toBe(true);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.sort()).toEqual(["batch-mod-1", "batch-mod-2"]);
   });
 
   // ── Edge cases ──────────────────────────────────────────────────────────────

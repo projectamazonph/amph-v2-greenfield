@@ -3,6 +3,10 @@
  *
  * Server component behind requireAdmin. Lists every SUBMITTED
  * capstone oldest-first with learner, date, and artefact count.
+ *
+ * Search and paging are applied to the rows the use case already
+ * returned. The review queue drains as capstones are graded, so the
+ * server component filters and slices without a second query.
  */
 
 import Link from "next/link";
@@ -10,12 +14,26 @@ import { buildContainer } from "@/composition/container";
 import { requireAdmin } from "@/lib/auth";
 import { TopBar } from "@/components/admin/TopBar";
 import { Card } from "@astryxdesign/core";
+import { AdminListSearchForm } from "@/components/admin/AdminListSearchForm";
+import { AdminListPagination } from "@/components/admin/AdminListPagination";
+import {
+  DEFAULT_PAGE_SIZE,
+  filterRows,
+  paginateRows,
+  parseListQuery,
+} from "@/components/admin/adminList";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
 
-export default async function CapstoneQueuePage() {
+interface PageProps {
+  searchParams: Promise<{ search?: string; page?: string }>;
+}
+
+export default async function CapstoneQueuePage({ searchParams }: PageProps) {
   await requireAdmin();
+  const params = await searchParams;
+  const { search, page } = parseListQuery(params);
   const container = buildContainer();
   const result = await container.listCapstoneReviewQueue.execute();
 
@@ -35,6 +53,8 @@ export default async function CapstoneQueuePage() {
   }
 
   const rows = result.value;
+  const filtered = filterRows(rows, search, (s) => [s.userId, s.id]);
+  const paged = paginateRows(filtered, page, DEFAULT_PAGE_SIZE);
 
   return (
     <div>
@@ -51,15 +71,24 @@ export default async function CapstoneQueuePage() {
           </div>
         </header>
 
-        {rows.length === 0 ? (
+        <AdminListSearchForm
+          action="/admin/capstone"
+          search={search}
+          label="Search capstone submissions"
+          placeholder="Search learner or submission id"
+        />
+
+        {paged.items.length === 0 ? (
           <Card padding={6}>
             <p className={styles.empty} role="status">
-              Nothing waiting. Submitted capstones show up here.
+              {rows.length === 0
+                ? "Nothing waiting. Submitted capstones show up here."
+                : "No capstone submissions match this search."}
             </p>
           </Card>
         ) : (
           <ul className={styles.list}>
-            {rows.map((submission) => (
+            {paged.items.map((submission) => (
               <li key={submission.id}>
                 <Card padding={6}>
                   <div className={styles.cardHead}>
@@ -78,6 +107,15 @@ export default async function CapstoneQueuePage() {
             ))}
           </ul>
         )}
+
+        <AdminListPagination
+          pathname="/admin/capstone"
+          page={paged.page}
+          pageSize={paged.pageSize}
+          totalCount={paged.totalCount}
+          query={{ search }}
+          itemLabel="submissions"
+        />
       </main>
     </div>
   );

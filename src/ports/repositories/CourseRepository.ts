@@ -8,9 +8,7 @@ import type { Course } from "@/domain/entities/Course";
 import { Result } from "@/domain/shared/Result";
 
 export type CourseError =
-  | { kind: "not_found" }
-  | { kind: "slug_taken" }
-  | { kind: "db_error"; message: string };
+  { kind: "not_found" } | { kind: "slug_taken" } | { kind: "db_error"; message: string };
 
 export interface CourseRepository {
   /** All published courses, ordered by displayOrder then createdAt. */
@@ -18,6 +16,17 @@ export interface CourseRepository {
 
   /** All courses regardless of status (admin only — STORY-036). */
   listAll(): Promise<Result<readonly Course[], CourseError>>;
+
+  /**
+   * Count every course, whatever its status.
+   *
+   * Used by the admin dashboard's "total courses" tile so the count is
+   * done by the database instead of loading the whole courses table.
+   *
+   * Postconditions: the returned number equals the number of course
+   * rows. Does not mutate state.
+   */
+  count(): Promise<Result<number, CourseError>>;
 
   /**
    * Find a course by its unique ID.

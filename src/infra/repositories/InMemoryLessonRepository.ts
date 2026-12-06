@@ -9,18 +9,54 @@ import type { Lesson } from "@/domain/entities/Lesson";
 import type {
   ILessonRepository,
   LessonError,
+  LessonSummary,
 } from "@/ports/repositories/ILessonRepository";
 
 export class InMemoryLessonRepository implements ILessonRepository {
   private lessons = new Map<string, Lesson>(); // key = lesson.id
 
-  async findByModuleId(
-    moduleId: string,
-  ): Promise<Result<readonly Lesson[], LessonError>> {
+  async findByModuleId(moduleId: string): Promise<Result<readonly Lesson[], LessonError>> {
     const filtered = Array.from(this.lessons.values())
       .filter((l) => l.moduleId === moduleId)
       .sort((a, b) => a.displayOrder - b.displayOrder);
     return Result.ok(filtered);
+  }
+
+  /**
+   * Batch read of several modules in one pass, sorted by
+   * displayOrder ascending.
+   */
+  async findByModuleIds(
+    moduleIds: readonly string[],
+  ): Promise<Result<readonly Lesson[], LessonError>> {
+    const wanted = new Set(moduleIds);
+    const filtered = Array.from(this.lessons.values())
+      .filter((l) => wanted.has(l.moduleId))
+      .sort((a, b) => a.displayOrder - b.displayOrder);
+    return Result.ok(filtered);
+  }
+
+  /**
+   * Batch read of several modules WITHOUT the lesson body, sorted by
+   * displayOrder ascending.
+   */
+  async findSummariesByModuleIds(
+    moduleIds: readonly string[],
+  ): Promise<Result<readonly LessonSummary[], LessonError>> {
+    const wanted = new Set(moduleIds);
+    const filtered = Array.from(this.lessons.values())
+      .filter((l) => wanted.has(l.moduleId))
+      .sort((a, b) => a.displayOrder - b.displayOrder);
+    return Result.ok(
+      filtered.map((l) => ({
+        id: l.id,
+        moduleId: l.moduleId,
+        title: l.title,
+        type: l.type,
+        plannedMinutes: l.plannedMinutes,
+        displayOrder: l.displayOrder,
+      })),
+    );
   }
 
   async findById(id: string): Promise<Result<Lesson, LessonError>> {
@@ -54,9 +90,7 @@ export class InMemoryLessonRepository implements ILessonRepository {
     moduleId: string,
     lessonIds: readonly string[],
   ): Promise<Result<readonly Lesson[], LessonError>> {
-    const current = Array.from(this.lessons.values()).filter(
-      (l) => l.moduleId === moduleId,
-    );
+    const current = Array.from(this.lessons.values()).filter((l) => l.moduleId === moduleId);
     const currentIds = new Set(current.map((l) => l.id));
     const inputIds = new Set(lessonIds);
 

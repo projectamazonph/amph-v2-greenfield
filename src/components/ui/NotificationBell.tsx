@@ -43,6 +43,14 @@ export function NotificationBell({ actions }: NotificationBellProps) {
   const [state, setState] = useState<BellState>({ notifications: [], unreadCount: 0 });
   const [open, setOpen] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const bellRef = useRef<HTMLButtonElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  /** True once the panel has been opened, so mount does not steal focus. */
+  const hasOpenedRef = useRef(false);
+  /** Set when the panel closes because an item was activated, so the focus
+   *  is not pulled back to the bell while the navigation is happening. */
+  const skipFocusRestoreRef = useRef(false);
 
   const refresh = useCallback(async () => {
     if (!actions) return;
@@ -70,7 +78,45 @@ export function NotificationBell({ actions }: NotificationBellProps) {
     };
   }, [actions, refresh]);
 
+  // Dismiss the panel: Escape anywhere, or a click outside the bell.
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setOpen(false);
+      }
+    };
+    const onMouseDown = (e: MouseEvent) => {
+      const wrapper = wrapperRef.current;
+      if (!wrapper || !(e.target instanceof Node)) return;
+      if (!wrapper.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("mousedown", onMouseDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("mousedown", onMouseDown);
+    };
+  }, [open]);
+
+  // Move focus into the panel on open, and back to the bell on close.
+  useEffect(() => {
+    if (open) {
+      hasOpenedRef.current = true;
+      dropdownRef.current?.focus();
+      return;
+    }
+    if (!hasOpenedRef.current) return;
+    if (skipFocusRestoreRef.current) {
+      skipFocusRestoreRef.current = false;
+      return;
+    }
+    bellRef.current?.focus();
+  }, [open]);
+
   async function onItemClick(id: string) {
+    skipFocusRestoreRef.current = true;
     setOpen(false);
     if (!actions) return;
     try {
@@ -107,8 +153,9 @@ export function NotificationBell({ actions }: NotificationBellProps) {
   }
 
   return (
-    <div className={styles.wrapper}>
+    <div className={styles.wrapper} ref={wrapperRef}>
       <button
+        ref={bellRef}
         type="button"
         className={styles.bell}
         aria-label={
@@ -126,7 +173,13 @@ export function NotificationBell({ actions }: NotificationBellProps) {
       </button>
 
       {open ? (
-        <div className={styles.dropdown} role="dialog" aria-label="Notifications">
+        <div
+          ref={dropdownRef}
+          className={styles.dropdown}
+          role="dialog"
+          aria-label="Notifications"
+          tabIndex={-1}
+        >
           <div className={styles.dropdownHead}>
             <strong>Notifications</strong>
             {state.unreadCount > 0 ? (
@@ -147,6 +200,7 @@ export function NotificationBell({ actions }: NotificationBellProps) {
                       className={styles.item}
                       onClick={() => void onItemClick(n.id)}
                     >
+                      {n.readAt === null ? <span className="sr-only">Unread</span> : null}
                       <span className={styles.itemTitle}>{n.title}</span>
                       <span className={styles.itemBody}>{n.body}</span>
                     </Link>
@@ -156,6 +210,7 @@ export function NotificationBell({ actions }: NotificationBellProps) {
                       className={styles.item}
                       onClick={() => void onItemClick(n.id)}
                     >
+                      {n.readAt === null ? <span className="sr-only">Unread</span> : null}
                       <span className={styles.itemTitle}>{n.title}</span>
                       <span className={styles.itemBody}>{n.body}</span>
                     </button>

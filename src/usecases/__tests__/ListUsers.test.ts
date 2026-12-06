@@ -7,7 +7,7 @@
  * beyond last.
  */
 
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { ListUsers } from "@/usecases/ListUsers";
 import { InMemoryUserRepository } from "@/infra/repositories/InMemoryUserRepository";
 import type { User, Role, SubscriptionTier } from "@/domain/entities/User";
@@ -377,10 +377,10 @@ describe("ListUsers", () => {
   // ── 10. db_error propagation ──────────────────────────
 
   it("returns db_error when the repo errors", async () => {
-    // Build a fresh in-memory repo, then replace listAll to return an error
+    // Build a fresh in-memory repo, then replace list to return an error
     const repo = new InMemoryUserRepository();
-    const originalListAll = repo.listAll.bind(repo);
-    repo.listAll = async () => ({
+    const originalList = repo.list.bind(repo);
+    repo.list = async () => ({
       ok: false,
       error: { kind: "db_error", message: "simulated failure" },
     });
@@ -395,6 +395,96 @@ describe("ListUsers", () => {
     expect(result.error.message).toBe("simulated failure");
 
     // Restore (not strictly necessary, but tidy)
-    repo.listAll = originalListAll;
+    repo.list = originalList;
+  });
+
+  // ── 11. Database-side filtering and paging ──────────────
+
+  it("filters by role when the users hold different roles", async () => {
+    await userRepo.create({
+      id: "u_admin",
+      email: "admin@example.com",
+      passwordHash: "stubbed:hash",
+      firstName: "Admin",
+      lastName: "User",
+    });
+    await userRepo.create({
+      id: "u_student",
+      email: "student@example.com",
+      passwordHash: "stubbed:hash",
+      firstName: "Student",
+      lastName: "User",
+    });
+    await userRepo.update("u_admin", { role: "ADMIN" });
+
+    const result = await useCase.execute({ role: "ADMIN" });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.totalCount).toBe(1);
+    expect(result.value.users.map((u) => u.id)).toEqual(["u_admin"]);
+  });
+
+  it("filters by subscription tier when the users hold different tiers", async () => {
+    await userRepo.create({
+      id: "u_pro",
+      email: "pro@example.com",
+      passwordHash: "stubbed:hash",
+      firstName: "Pro",
+      lastName: "User",
+    });
+    await userRepo.create({
+      id: "u_free",
+      email: "free@example.com",
+      passwordHash: "stubbed:hash",
+      firstName: "Free",
+      lastName: "User",
+    });
+    await userRepo.update("u_pro", { subscriptionTier: "PRO" });
+
+    const result = await useCase.execute({ subscriptionTier: "PRO" });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.totalCount).toBe(1);
+    expect(result.value.users.map((u) => u.id)).toEqual(["u_pro"]);
+  });
+
+  it("matches a full name spread over the first and last name", async () => {
+    await userRepo.create({
+      id: "u_maria",
+      email: "maria.santos@example.com",
+      passwordHash: "stubbed:hash",
+      firstName: "Maria",
+      lastName: "Santos",
+    });
+
+    const result = await useCase.execute({ search: "maria santos" });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.totalCount).toBe(1);
+    expect(result.value.users.map((u) => u.id)).toEqual(["u_maria"]);
+  });
+
+  it("asks the repository for the clamped page and page size", async () => {
+    await seedUsers(userRepo, 3);
+    const listSpy = vi.spyOn(userRepo, "list");
+
+    const result = await useCase.execute({ page: 0, pageSize: 9999 });
+
+    expect(result.ok).toBe(true);
+    expect(listSpy).toHaveBeenCalledTimes(1);
+    expect(listSpy.mock.calls[0]?.[0]).toMatchObject({ page: 1, pageSize: 100 });
+  });
+
+  it("never loads the whole user table", async () => {
+    await seedUsers(userRepo, 3);
+    const listAllSpy = vi.spyOn(userRepo, "listAll");
+
+    const result = await useCase.execute({});
+
+    expect(result.ok).toBe(true);
+    expect(listAllSpy).not.toHaveBeenCalled();
   });
 });

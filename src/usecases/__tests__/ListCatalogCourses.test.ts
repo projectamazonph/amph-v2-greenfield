@@ -263,7 +263,7 @@ describe("ListCatalogCourses", () => {
     await moduleRepo.create(mod);
 
     const stubLessonRepo = Object.assign({}, lessonRepo, {
-      findByModuleId: async () => Result.err({ kind: "db_error", message: "DB timeout" }),
+      findSummariesByModuleIds: async () => Result.err({ kind: "db_error", message: "DB timeout" }),
     });
 
     const stubUseCase = new ListCatalogCourses({
@@ -344,10 +344,10 @@ describe("ListCatalogCourses", () => {
     );
 
     const stubLessonRepo = Object.assign({}, lessonRepo, {
-      findByModuleId: async (moduleId: string) =>
-        moduleId === "lesson-bad-mod"
+      findSummariesByModuleIds: async (moduleIds: readonly string[]) =>
+        moduleIds.includes("lesson-bad-mod")
           ? Result.err({ kind: "db_error", message: "DB timeout" })
-          : lessonRepo.findByModuleId(moduleId),
+          : lessonRepo.findSummariesByModuleIds(moduleIds),
     });
 
     const stubUseCase = new ListCatalogCourses({
@@ -385,6 +385,36 @@ describe("ListCatalogCourses", () => {
     if (result.ok) return;
     expect(result.error.kind).toBe("db_error");
     expect((result.error as { message: string }).message).toBe("Connection lost");
+  });
+
+  it("reads each course's lessons in one batched call", async () => {
+    const course = makeCourse({ id: "batch-course", slug: "batch-course", title: "Batch" });
+    courseRepo.seed([course]);
+    await moduleRepo.create(
+      makeModule({ id: "batch-mod-1", courseId: "batch-course", title: "Module A" }),
+    );
+    await moduleRepo.create(
+      makeModule({ id: "batch-mod-2", courseId: "batch-course", title: "Module B" }),
+    );
+
+    const calls: string[][] = [];
+    const spyRepo = Object.assign({}, lessonRepo, {
+      findSummariesByModuleIds: async (ids: readonly string[]) => {
+        calls.push([...ids]);
+        return lessonRepo.findSummariesByModuleIds(ids);
+      },
+    });
+
+    const spyUseCase = new ListCatalogCourses({
+      courseRepo,
+      moduleRepo,
+      lessonRepo: spyRepo as InMemoryLessonRepository,
+    });
+
+    const result = await spyUseCase.execute();
+    expect(result.ok).toBe(true);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.sort()).toEqual(["batch-mod-1", "batch-mod-2"]);
   });
 
   it("does not report skipped courses when everything loads", async () => {

@@ -3,8 +3,15 @@
  *
  * STORY-092 (US-009). Server component. requireAdmin() first, then
  * buildContainer() and AdminListCertificates.execute({}) which returns
- * { certificates, users, courses }. Tab control via ?status= search
- * param (default "all"). Empty state handled inline.
+ * { certificates, users, courses, totalCount, page, pageSize, counts }.
+ * Tab control via ?status= search param (default "all"). Empty state
+ * handled inline.
+ *
+ * The certificate table grows by one row per issued certificate and
+ * never shrinks, so the list is paginated in the database: the use
+ * case asks the repository for one page plus the total count, and the
+ * status tabs read their numbers from counts instead of from three
+ * full list reads.
  *
  * The detail/revoke flow lives at /admin/certificates/[id] (separate
  * page in this folder).
@@ -19,17 +26,28 @@ import {
   AdminCertificatesTable,
   type CertificateRow,
 } from "@/components/admin/AdminCertificatesTable";
+import { AdminListSearchForm } from "@/components/admin/AdminListSearchForm";
+import { AdminListPagination } from "@/components/admin/AdminListPagination";
+import { DEFAULT_PAGE_SIZE, parseListQuery } from "@/components/admin/adminList";
 import styles from "./page.module.css";
 
 type StatusFilter = "all" | "active" | "revoked";
 
 interface PageProps {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; search?: string; page?: string }>;
 }
 
-function buildHref(current: { status?: string }, updates: { status?: string }): string {
+/**
+ * Build a tab link. The search term survives a tab switch; the page
+ * number does not, so switching tabs lands on page 1.
+ */
+function buildHref(
+  current: { status?: string; search?: string },
+  updates: { status?: string },
+): string {
   const merged = { ...current, ...updates };
   const params = new URLSearchParams();
+  if (merged.search) params.set("search", merged.search);
   if (merged.status && merged.status !== "all") {
     params.set("status", merged.status);
   }
@@ -46,8 +64,14 @@ export default async function AdminCertificatesPage({ searchParams }: PageProps)
   // Default to "all" — most admins want to see the full history.
   const status: StatusFilter =
     params.status === "active" || params.status === "revoked" ? params.status : "all";
+  const { search, page } = parseListQuery(params);
 
-  const result = await container.adminListCertificates.execute(status === "all" ? {} : { status });
+  const result = await container.adminListCertificates.execute({
+    ...(status === "all" ? {} : { status }),
+    search,
+    page,
+    pageSize: DEFAULT_PAGE_SIZE,
+  });
 
   if (!result.ok) {
     return (
@@ -60,7 +84,15 @@ export default async function AdminCertificatesPage({ searchParams }: PageProps)
     );
   }
 
-  const { certificates, users, courses } = result.value;
+  const {
+    certificates,
+    users,
+    courses,
+    totalCount,
+    page: currentPage,
+    pageSize,
+    counts,
+  } = result.value;
 
   // Map domain Certificate[] → CertificateRow[] (plain serializable
   // for the client component).
@@ -81,20 +113,18 @@ export default async function AdminCertificatesPage({ searchParams }: PageProps)
     };
   });
 
-  // Cheap tab counts (re-run with the other filters, limit 1 for the
-  // total only). Keeps the badge honest if the certs list grows.
-  const [activeCountRes, revokedCountRes] = await Promise.all([
-    container.adminListCertificates.execute({ status: "active" }),
-    container.adminListCertificates.execute({ status: "revoked" }),
-  ]);
-  const activeCount = activeCountRes.ok ? activeCountRes.value.certificates.length : null;
-  const revokedCount = revokedCountRes.ok ? revokedCountRes.value.certificates.length : null;
+  // Tab counts come from the count query, not from extra full list
+  // reads. They count the whole inventory, so they do not narrow with
+  // the search term.
+  const allCount = counts?.all ?? null;
+  const activeCount = counts?.active ?? null;
+  const revokedCount = counts?.revoked ?? null;
 
   return (
     <div>
       <TopBar
         title="Certificates"
-        subtitle={`${rows.length.toLocaleString()} certificate${rows.length === 1 ? "" : "s"} ${
+        subtitle={`${totalCount.toLocaleString()} certificate${totalCount === 1 ? "" : "s"} ${
           status === "all" ? "total" : status
         }`}
       />
@@ -107,7 +137,7 @@ export default async function AdminCertificatesPage({ searchParams }: PageProps)
             .join(" ")}
           aria-current={status === "all" ? "page" : undefined}
         >
-          All{certificates.length === 0 ? "" : ` (${certificates.length.toLocaleString()})`}
+          All{allCount !== null ? ` (${allCount.toLocaleString()})` : ""}
         </Link>
         <Link
           href={buildHref(params, { status: "active" })}
@@ -129,23 +159,38 @@ export default async function AdminCertificatesPage({ searchParams }: PageProps)
         </Link>
       </nav>
 
+      <AdminListSearchForm
+        action="/admin/certificates"
+        search={search}
+        label="Search certificates"
+        placeholder="Search student id, course id, or hash"
+        preservedParams={{ status: status === "all" ? undefined : status }}
+      />
+
       <Card padding={0}>
         {rows.length === 0 ? (
-          <p
-            style={{
-              padding: "var(--space-8)",
-              textAlign: "center",
-              color: "var(--ink-500)",
-              fontSize: "var(--text-sm)",
-              margin: 0,
-            }}
-          >
-            No certificates match the current filter.
+          <p className={styles.empty}>
+            {allCount === 0
+              ? "No certificates have been issued yet."
+              : search
+                ? "No certificates match this search."
+                : status === "all"
+                  ? "No certificates found."
+                  : `No ${status} certificates.`}
           </p>
         ) : (
           <AdminCertificatesTable certificates={rows} />
         )}
       </Card>
+
+      <AdminListPagination
+        pathname="/admin/certificates"
+        page={currentPage}
+        pageSize={pageSize}
+        totalCount={totalCount}
+        query={{ search, status: status === "all" ? undefined : status }}
+        itemLabel="certificates"
+      />
     </div>
   );
 }

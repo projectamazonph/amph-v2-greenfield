@@ -37,7 +37,15 @@ const ibmPlexMono = IBM_Plex_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(buildAppUrl("/")),
-  title: "Project Amazon PH Academy",
+  // The default is what the ~100 routes that export no metadata of their
+  // own fall back to. The template is deliberately a pass-through: the
+  // routes that do export metadata already write their own
+  // " | Project Amazon PH Academy" suffix, so an appending template would
+  // print the brand twice on every one of them.
+  title: {
+    default: "Project Amazon PH Academy",
+    template: "%s",
+  },
   description: "Master Amazon PPC and seller central, built for Filipino VAs.",
   manifest: "/site.webmanifest",
   icons: {

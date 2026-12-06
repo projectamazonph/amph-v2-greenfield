@@ -7,22 +7,17 @@
  */
 
 import type { Result } from "@/domain/shared/Result";
-import type { Enrollment } from "@/domain/entities/Enrollment";
+import type { Enrollment, EnrollmentStatus } from "@/domain/entities/Enrollment";
 
 export type EnrollmentError =
-  | { kind: "not_found" }
-  | { kind: "already_enrolled" }
-  | { kind: "db_error"; message: string };
+  { kind: "not_found" } | { kind: "already_enrolled" } | { kind: "db_error"; message: string };
 
 export interface IEnrollmentRepository {
   /**
    * Find an enrollment by userId and courseId.
    * Returns null if no enrollment exists.
    */
-  findByUserIdAndCourseId(
-    userId: string,
-    courseId: string,
-  ): Promise<Enrollment | null>;
+  findByUserIdAndCourseId(userId: string, courseId: string): Promise<Enrollment | null>;
 
   /**
    * Find all enrollments for a user.
@@ -52,4 +47,16 @@ export interface IEnrollmentRepository {
    * STORY-027: MarkLessonComplete uses this to persist completedLessonIds, etc.
    */
   update(enrollment: Enrollment): Promise<Result<Enrollment, EnrollmentError>>;
+
+  /**
+   * Count the enrollments that hold a given status.
+   *
+   * Used by the admin dashboard's "active enrollments" tile so the
+   * count is done by the database instead of one query per user.
+   *
+   * Postconditions: the returned number equals the number of
+   * enrollment rows whose status is exactly the argument. Enrollments
+   * in every other status are not counted. Does not mutate state.
+   */
+  countByStatus(status: EnrollmentStatus): Promise<Result<number, EnrollmentError>>;
 }

@@ -16,6 +16,8 @@ const mockEnrollments = vi.fn();
 const mockCourseFindById = vi.fn();
 const mockUserFindById = vi.fn();
 const mockXpFindByUserId = vi.fn();
+const mockXpSumForUser = vi.fn();
+const mockXpFindRecent = vi.fn();
 // Simgrid Task 9: dashboard now mounts <PracticeProgressCard /> which calls
 // container.getBestSimgridScore.execute({ userId, simulatorId }). Stub it
 // here so the audit's render of the page resolves to the dashboard DOM
@@ -38,7 +40,11 @@ vi.mock("@/composition/container", () => ({
       recordDiagnostic: vi.fn(),
     },
     // STORY-157: hero-stats strip reads XP totals via xpEventRepo.
-    xpEventRepo: { findByUserId: mockXpFindByUserId },
+    xpEventRepo: {
+      findByUserId: mockXpFindByUserId,
+      sumForUser: mockXpSumForUser,
+      findRecentByUserId: mockXpFindRecent,
+    },
     // Simgrid Task 9: PracticeProgressCard on the dashboard calls
     // getBestSimgridScore.execute({ userId, simulatorId }) once per
     // simulator. Stub with a "no attempts" payload so the card renders
@@ -151,6 +157,8 @@ describe("student dashboard accessibility audit", () => {
     mockCourseFindById.mockReset();
     mockUserFindById.mockReset();
     mockXpFindByUserId.mockReset();
+    mockXpSumForUser.mockReset();
+    mockXpFindRecent.mockReset();
     mockGetBestSimgridScore.mockReset();
     mockRequireAuth.mockResolvedValue(makeUser());
     // Default: freshly-fetched user has already completed the welcome
@@ -161,6 +169,8 @@ describe("student dashboard accessibility audit", () => {
     // STORY-157: default empty XP feed so the hero-stats strip renders
     // gracefully under the a11y audit.
     mockXpFindByUserId.mockResolvedValue({ ok: true, value: [] });
+    mockXpSumForUser.mockResolvedValue({ ok: true, value: 0 });
+    mockXpFindRecent.mockResolvedValue({ ok: true, value: [] });
     // Simgrid Task 9: default "no attempts" payload so PracticeProgressCard
     // renders its 12 "Not started" rows without each row needing its own stub.
     mockGetBestSimgridScore.mockResolvedValue({ ok: true, value: null });

@@ -31,3 +31,11 @@
   color: var(--danger);
   font-size: 14px;
 }
+
+.empty {
+  color: var(--ink-500);
+  font-size: var(--text-sm);
+  text-align: center;
+  padding: var(--space-8) 0;
+  margin: 0;
+}

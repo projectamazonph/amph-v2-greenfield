@@ -10,7 +10,7 @@ import type {
   IEnrollmentRepository,
   EnrollmentError,
 } from "@/ports/repositories/IEnrollmentRepository";
-import type { Enrollment } from "@/domain/entities/Enrollment";
+import type { Enrollment, EnrollmentStatus } from "@/domain/entities/Enrollment";
 import { isEnrollmentStatus } from "@/domain/entities/Enrollment";
 
 export class PrismaEnrollmentRepository implements IEnrollmentRepository {
@@ -56,6 +56,15 @@ export class PrismaEnrollmentRepository implements IEnrollmentRepository {
     try {
       const rows = await this.db.enrollment.findMany({ where: { courseId } });
       return Result.ok(rows.map((r) => this.mapRow(r)));
+    } catch (err: unknown) {
+      return Result.err({ kind: "db_error", message: String(err) });
+    }
+  }
+
+  async countByStatus(status: EnrollmentStatus): Promise<Result<number, EnrollmentError>> {
+    try {
+      const count = await this.db.enrollment.count({ where: { status } });
+      return Result.ok(count);
     } catch (err: unknown) {
       return Result.err({ kind: "db_error", message: String(err) });
     }

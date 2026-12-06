@@ -48,6 +48,8 @@ const mockCourseFindById = vi.fn();
 const mockUserFindById = vi.fn();
 const mockGetLatestDiagnostic = vi.fn();
 const mockXpFindByUserId = vi.fn();
+const mockXpSumForUser = vi.fn();
+const mockXpFindRecent = vi.fn();
 const mockGetBestSimgridScore = vi.fn();
 vi.mock("@/composition/container", () => ({
   buildContainer: () => ({
@@ -57,7 +59,11 @@ vi.mock("@/composition/container", () => ({
       findById: mockUserFindById,
       getLatestDiagnostic: mockGetLatestDiagnostic,
     },
-    xpEventRepo: { findByUserId: mockXpFindByUserId },
+    xpEventRepo: {
+      findByUserId: mockXpFindByUserId,
+      sumForUser: mockXpSumForUser,
+      findRecentByUserId: mockXpFindRecent,
+    },
     getBestSimgridScore: { execute: mockGetBestSimgridScore },
   }),
 }));
@@ -152,6 +158,8 @@ describe("DashboardPage (P0-4: post-auth destination)", () => {
     mockUserFindById.mockReset();
     mockGetLatestDiagnostic.mockReset();
     mockXpFindByUserId.mockReset();
+    mockXpSumForUser.mockReset();
+    mockXpFindRecent.mockReset();
     mockGetBestSimgridScore.mockReset();
     mockRedirect.mockClear();
     // Default: the freshly-fetched user has already completed the welcome
@@ -166,6 +174,8 @@ describe("DashboardPage (P0-4: post-auth destination)", () => {
     // STORY-157: default empty XP feed so the hero-stats strip renders
     // 0 XP and 0 active days without forcing every test to stub it.
     mockXpFindByUserId.mockResolvedValue({ ok: true, value: [] });
+    mockXpSumForUser.mockResolvedValue({ ok: true, value: 0 });
+    mockXpFindRecent.mockResolvedValue({ ok: true, value: [] });
     // Simgrid Task 9: default "no attempts" so PracticeProgressCard renders
     // its 12 "Not started" rows under the existing try/catch wrappers below.
     mockGetBestSimgridScore.mockResolvedValue({ ok: true, value: null });

@@ -21,6 +21,7 @@ import { requireAuth } from "@/lib/auth";
 import { StudentShell } from "@/components/student/StudentShell";
 import { resetWelcomeAction } from "@/app/actions/welcome.action";
 import { hasCompletedWelcome } from "@/domain/entities/User";
+import type { Metadata } from "next";
 import Link from "next/link";
 import styles from "./page.module.css";
 import { Flame, Medal, Star, Trophy } from "@phosphor-icons/react/dist/ssr";
@@ -47,6 +48,10 @@ function BadgeIcon({ iconName, slug }: { iconName: string; slug: string }) {
     />
   );
 }
+
+export const metadata: Metadata = {
+  title: "Profile | Project Amazon PH Academy",
+};
 
 export const dynamic = "force-dynamic";
 

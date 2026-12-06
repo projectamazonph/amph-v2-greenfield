@@ -2,7 +2,9 @@
  * AdminBadgesTable — Astryx Table for /admin/badges.
  *
  * "use client" only because Table's renderCell prop is a function.
- * No pagination — badges list is small enough to show all at once.
+ * The page owns the search box, the pager, and the empty state (it has
+ * to tell "no badges yet" apart from "no badges match the search"), so
+ * this component only renders the table.
  */
 
 "use client";
@@ -111,18 +113,6 @@ export function AdminBadgesTable({ badges }: AdminBadgesTableProps) {
         dividers="rows"
         hasHover
       />
-      {badges.length === 0 && (
-        <p
-          style={{
-            padding: "var(--space-8)",
-            textAlign: "center",
-            color: "var(--ink-700)",
-            fontSize: "var(--text-sm)",
-          }}
-        >
-          No badges yet.
-        </p>
-      )}
     </figure>
   );
 }

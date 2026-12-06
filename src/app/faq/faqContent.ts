@@ -110,7 +110,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     ],
     fixed:
       "This was the gap I was most worried about, and the one I've done the most work on. The scoring engine no longer hands out a free perfect score for showing up, and every simulator's scoring dimensions have to add up to a real, enforced weighting instead of whatever felt right at the time. Listing Audit used to let you click \"fix\" on every finding and pass by default. It doesn't anymore. Campaign Builder now grades seven real dimensions, including negative-keyword routing and budget allocation within real tolerances, not a flat guess. Every result screen also says plainly that the score is formative, practice only, not a certification or a hiring guarantee, so nobody mistakes practice for proof.",
-    open: "Expert calibration on acceptable-answer ranges, how much variation still counts as correct, is still in progress for some simulators, and I haven't built a connected-account simulator yet.",
+    open: "Expert calibration on acceptable-answer ranges, how much variation still counts as correct, is still in progress for some simulators. The connected-account simulator runs against a published scenario snapshot, not a live Amazon account.",
   },
   {
     n: 9,

@@ -57,6 +57,60 @@ describe("InMemoryLessonRepository", () => {
     expect(r.value.map((l) => l.id)).toEqual(["l1"]);
   });
 
+  // ── findByModuleIds ─────────────────────────────────────
+
+  it("returns the lessons of every asked module in one read", async () => {
+    await repo.create(makeLesson({ id: "l1", moduleId: "mod_01", displayOrder: 1 }));
+    await repo.create(makeLesson({ id: "l2", moduleId: "mod_01", displayOrder: 2 }));
+    await repo.create(makeLesson({ id: "l3", moduleId: "mod_02", displayOrder: 1 }));
+    await repo.create(makeLesson({ id: "l4", moduleId: "mod_03", displayOrder: 1 }));
+
+    const r = await repo.findByModuleIds(["mod_01", "mod_02"]);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.map((l) => l.id).sort()).toEqual(["l1", "l2", "l3"]);
+    expect(r.value.map((l) => l.displayOrder)).toEqual([1, 1, 2]);
+  });
+
+  it("returns an empty list for an empty id list", async () => {
+    await repo.create(makeLesson({ id: "l1", moduleId: "mod_01" }));
+    const r = await repo.findByModuleIds([]);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value).toEqual([]);
+  });
+
+  // ── findSummariesByModuleIds ──────────────────────────
+
+  it("returns the lessons without their content body", async () => {
+    await repo.create(makeLesson({ id: "l1", moduleId: "mod_01", title: "One", displayOrder: 1 }));
+    await repo.create(
+      makeLesson({ id: "l2", moduleId: "mod_02", title: "Two", plannedMinutes: 12 }),
+    );
+
+    const r = await repo.findSummariesByModuleIds(["mod_01", "mod_02"]);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value).toHaveLength(2);
+    const first = r.value.find((l) => l.id === "l1");
+    expect(first).toEqual({
+      id: "l1",
+      moduleId: "mod_01",
+      title: "One",
+      type: "TEXT",
+      plannedMinutes: 0,
+      displayOrder: 1,
+    });
+    expect(r.value.find((l) => l.id === "l2")!.plannedMinutes).toBe(12);
+  });
+
+  it("returns an empty list for an empty id list", async () => {
+    const r = await repo.findSummariesByModuleIds([]);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value).toEqual([]);
+  });
+
   // ── findById ────────────────────────────────────────
 
   it("finds a lesson by id", async () => {

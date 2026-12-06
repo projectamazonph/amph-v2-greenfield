@@ -64,6 +64,8 @@ describe("EnrollStudent", () => {
       getPasswordHash: vi.fn(),
       updateTotalXp: vi.fn(),
       listAll: vi.fn(),
+      countByRole: vi.fn(),
+      list: vi.fn(),
       getTwoFactorSecret: vi.fn(),
       setTwoFactorSecret: vi.fn(),
       anonymizeAndDelete: vi.fn(),
@@ -79,6 +81,7 @@ describe("EnrollStudent", () => {
       findBySlug: vi.fn(),
       listPublished: vi.fn(),
       listAll: vi.fn(),
+      count: vi.fn(),
       // STORY-048a: admin CRUD methods (unused by this test)
       create: vi.fn(),
       update: vi.fn(),
@@ -89,6 +92,7 @@ describe("EnrollStudent", () => {
       create: vi.fn(),
       findByUserId: vi.fn(),
       findByCourseId: vi.fn(),
+      countByStatus: vi.fn(),
       findById: vi.fn(),
       update: vi.fn(),
     };
@@ -110,6 +114,8 @@ describe("EnrollStudent", () => {
         findByUserId: vi.fn(),
         listAll: vi.fn(),
         listRefundRequests: vi.fn(),
+        sumPaidTotalMinor: vi.fn(),
+        countRefundRequests: vi.fn(),
         update: vi.fn(),
         findPaidForUserAndCourse: vi.fn(),
         listPaginated: vi.fn(),

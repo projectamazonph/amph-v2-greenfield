@@ -5,10 +5,34 @@
  * All methods return Result<T, E> — never throw across the layer boundary.
  */
 
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, Prisma } from "@prisma/client";
 import { Result } from "@/domain/shared/Result";
 import type { UserRepository, UserError } from "@/ports/repositories/UserRepository";
 import type { Role, SubscriptionTier } from "@/domain/entities/User";
+
+/**
+ * Columns the admin users list reads.
+ *
+ * `password` and `twoFactorSecret` are deliberately absent: the list
+ * only renders profile data, so the secret columns never leave the
+ * database. The same treatment the password hash gets elsewhere.
+ */
+const ADMIN_USER_LIST_SELECT = {
+  id: true,
+  email: true,
+  firstName: true,
+  lastName: true,
+  role: true,
+  subscriptionTier: true,
+  verificationStatus: true,
+  enrolledCourseIds: true,
+  twoFactorEnabled: true,
+  createdAt: true,
+  totalXp: true,
+  emailVerifiedAt: true,
+  welcomeCompletedAt: true,
+  lockedUntil: true,
+} as const;
 
 export class PrismaUserRepository implements UserRepository {
   constructor(private readonly db: PrismaClient) {}
@@ -42,6 +66,79 @@ export class PrismaUserRepository implements UserRepository {
     try {
       const rows = await this.db.user.findMany({ orderBy: { createdAt: "desc" } });
       return Result.ok(rows.map((r) => this.mapRow(r)));
+    } catch (err) {
+      return Result.err({ kind: "db_error", message: String(err) });
+    }
+  }
+
+  async countByRole(role: Role): Promise<Result<number, UserError>> {
+    try {
+      const count = await this.db.user.count({ where: { role } });
+      return Result.ok(count);
+    } catch (err) {
+      return Result.err({ kind: "db_error", message: String(err) });
+    }
+  }
+
+  async list(filters: {
+    search?: string;
+    role?: Role;
+    subscriptionTier?: SubscriptionTier;
+    page?: number;
+    pageSize?: number;
+  }): Promise<
+    Result<
+      {
+        users: readonly import("@/domain/entities/User").User[];
+        totalCount: number;
+        page: number;
+        pageSize: number;
+      },
+      UserError
+    >
+  > {
+    const page = Math.max(1, Math.floor(filters.page ?? 1));
+    const rawPageSize = Math.max(1, Math.floor(filters.pageSize ?? 25));
+    const pageSize = Math.min(rawPageSize, 100);
+    const skip = (page - 1) * pageSize;
+
+    const where: Prisma.UserWhereInput = {};
+    if (filters.role) where.role = filters.role;
+    if (filters.subscriptionTier) where.subscriptionTier = filters.subscriptionTier;
+
+    // Every whitespace-separated token has to match the first name,
+    // the last name or the email (case-insensitively). That keeps
+    // "maria santos" working as a full-name search, which a plain
+    // per-field OR would miss.
+    const tokens = (filters.search ?? "").trim().split(/\s+/).filter(Boolean);
+    if (tokens.length > 0) {
+      const tokenFilters: Prisma.UserWhereInput[] = tokens.map((token) => ({
+        OR: [
+          { firstName: { contains: token, mode: "insensitive" } },
+          { lastName: { contains: token, mode: "insensitive" } },
+          { email: { contains: token, mode: "insensitive" } },
+        ],
+      }));
+      where.AND = tokenFilters;
+    }
+
+    try {
+      const [rows, totalCount] = await Promise.all([
+        this.db.user.findMany({
+          where,
+          orderBy: { createdAt: "desc" },
+          skip,
+          take: pageSize,
+          select: ADMIN_USER_LIST_SELECT,
+        }),
+        this.db.user.count({ where }),
+      ]);
+      return Result.ok({
+        users: rows.map((r) => this.mapRow(r)),
+        totalCount,
+        page,
+        pageSize,
+      });
     } catch (err) {
       return Result.err({ kind: "db_error", message: String(err) });
     }

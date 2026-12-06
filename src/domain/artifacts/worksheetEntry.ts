@@ -936,7 +936,7 @@ export const WORKSHEET_H2_SPECS: Readonly<Record<WorksheetLessonSlug, readonly W
         fieldKeys: ["note"],
       },
       { h2Anchor: "demographics-report", h2Title: "Demographics Report", fieldKeys: ["note"] },
-      { h2Anchor: "pro-tips", h2Title: "Pro Tips", fieldKeys: ["note"] },
+      { h2Anchor: "pro-tips", h2Title: "Field Notes", fieldKeys: ["note"] },
     ],
     "8.2-share-of-voice": [
       { h2Anchor: "the-why", h2Title: "The Why", fieldKeys: ["note"] },
@@ -953,7 +953,7 @@ export const WORKSHEET_H2_SPECS: Readonly<Record<WorksheetLessonSlug, readonly W
         fieldKeys: ["note"],
       },
       { h2Anchor: "sov-trend-analysis", h2Title: "SOV Trend Analysis", fieldKeys: ["note"] },
-      { h2Anchor: "pro-tips", h2Title: "Pro Tips", fieldKeys: ["note"] },
+      { h2Anchor: "pro-tips", h2Title: "Field Notes", fieldKeys: ["note"] },
     ],
     "8.3-competitor-benchmarking": [
       { h2Anchor: "the-why", h2Title: "The Why", fieldKeys: ["note"] },
@@ -979,7 +979,7 @@ export const WORKSHEET_H2_SPECS: Readonly<Record<WorksheetLessonSlug, readonly W
         fieldKeys: ["note"],
       },
       { h2Anchor: "real-case-study", h2Title: "Real Case Study", fieldKeys: ["note"] },
-      { h2Anchor: "pro-tips", h2Title: "Pro Tips", fieldKeys: ["note"] },
+      { h2Anchor: "pro-tips", h2Title: "Field Notes", fieldKeys: ["note"] },
     ],
     "9.1-weekly-routine": [
       {

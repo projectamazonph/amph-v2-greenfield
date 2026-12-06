@@ -9,12 +9,14 @@
  * module+lesson data from the Module+Lesson tables (populated by
  * the STORY-013 import script).
  *
- * ISR: course content changes rarely (only on deploy via the import
- * script). Revalidate every hour to avoid hitting PostgreSQL on
- * every request while staying reasonably fresh.
+ * This route is DYNAMIC, not ISR: the page reads the session
+ * (getSessionUser) to resolve the visitor's access mode, and a
+ * cookies() read opts the route out of static generation, so a
+ * `revalidate` window here never applied.
  */
 
 import Link from "next/link";
+import { cache } from "react";
 
 import { StudentShell } from "@/components/student/StudentShell";
 import { notFound } from "next/navigation";
@@ -35,10 +37,22 @@ interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
+/**
+ * Load the catalog course once per request.
+ *
+ * generateMetadata() and the page body both need the course, and
+ * without this the whole use case ran twice per request. React's
+ * cache() memoizes for the lifetime of the request only, so this
+ * is not cross-request caching.
+ */
+const loadCatalogCourse = cache(async (slug: string) => {
+  const container = buildContainer();
+  return container.getCatalogCourse.execute(slug);
+});
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const container = buildContainer();
-  const result = await container.getCatalogCourse.execute(slug);
+  const result = await loadCatalogCourse(slug);
   if (!result.ok) {
     // A load failure is not a missing course. Keeping the two titles apart is
     // what lets an operator tell a corrupt row from a typoed slug in logs and
@@ -60,7 +74,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function CourseDetailPage({ params }: PageProps) {
   const { slug } = await params;
   const container = buildContainer();
-  const result = await container.getCatalogCourse.execute(slug);
+  const result = await loadCatalogCourse(slug);
 
   if (!result.ok) {
     if (result.error.kind === "db_error") {
@@ -89,7 +103,7 @@ export default async function CourseDetailPage({ params }: PageProps) {
   const detail = result.value;
   const [user, quizzesResult] = await Promise.all([
     getSessionUser(),
-    container.quizRepo.findByCourseId(detail.courseId),
+    container.quizRepo.findSummariesByCourseId(detail.courseId),
   ]);
   if (!quizzesResult.ok) {
     // Use empty array as fallback
@@ -389,7 +403,7 @@ export default async function CourseDetailPage({ params }: PageProps) {
                     <div>
                       <h3 className={styles.quizTitle}>{quiz.title}</h3>
                       <p className={styles.quizMeta}>
-                        {quiz.questions.length} question{quiz.questions.length === 1 ? "" : "s"}
+                        {quiz.questionCount} question{quiz.questionCount === 1 ? "" : "s"}
                         {" · "}
                         Pass at {quiz.passingScore}%
                       </p>

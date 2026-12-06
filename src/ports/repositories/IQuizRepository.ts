@@ -12,6 +12,19 @@ import type { Quiz } from "@/domain/entities/Quiz";
 
 export type QuizRepositoryError = { kind: "not_found" } | { kind: "db_error"; message: string };
 
+/**
+ * The read-only shape of a quiz used by surfaces that list quizzes but
+ * never render a question. `questionCount` comes from a relational
+ * count, not from loading the question rows.
+ */
+export interface QuizSummary {
+  readonly id: string;
+  readonly courseId: string;
+  readonly title: string;
+  readonly passingScore: number;
+  readonly questionCount: number;
+}
+
 export interface IQuizRepository {
   /**
    * Persist a new quiz. The quiz must have a valid courseId.
@@ -49,6 +62,28 @@ export interface IQuizRepository {
    * Postconditions: Returns empty array if no quizzes exist for this course.
    */
   findByCourseId(courseId: string): Promise<Result<readonly Quiz[], QuizRepositoryError>>;
+
+  /**
+   * Find the quizzes of a course WITHOUT their questions and options.
+   *
+   * `findByCourseId` loads the whole quiz tree and costs one query
+   * per quiz plus one per question plus one per option. Surfaces that
+   * only list quizzes (title, question count, passing score) must use
+   * this method instead: it is a single query that counts the
+   * questions relationally.
+   *
+   * @param courseId - Course UUID
+   * @returns Array of quiz summaries, ordered by creation time
+   *
+   * Errors: `db_error` — database failure.
+   * Idempotent: Yes — reading does not mutate state.
+   * Postconditions: Returns empty array if no quizzes exist for this
+   * course. Each summary carries the quiz's own fields and the number
+   * of questions attached to it.
+   */
+  findSummariesByCourseId(
+    courseId: string,
+  ): Promise<Result<readonly QuizSummary[], QuizRepositoryError>>;
   /**
    * Return every quiz in the system. Intended for the admin
    * listing surface; the per-course `findByCourseId` is preferred

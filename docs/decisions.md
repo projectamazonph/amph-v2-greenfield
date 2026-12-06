@@ -271,6 +271,8 @@ app/         → usecases/ → ports/ ← infra/
 
 **Surfaced trade-off (coach decision recorded 2026-09-30):** SimGrid is unauthenticated today. Inside AMPH, /practice/simgrid/* requires login but no course enrollment. The coach confirmed this matches SimGrid's 'free, no account' philosophy while keeping AMPH's existing tier-gated graded paths intact. Plan: docs/superpowers/plans/2026-09-30-simgrid-integration.md.
 
+**Implementation note (2026-12-06):** the wrapper route ships at `/practice/<file>.html`, not `/practice/simgrid/<file>.html`. `src/app/practice/[...slug]/page.tsx` joins the catch-all segments and resolves the manifest by bare filename, so the `/practice/simgrid/` path in this ADR's Decision and Consequences is superseded. Twelve curriculum lessons, `content/CURRICULUM-SYLLABUS.md` and `docs/runbooks/simgrid-practice.md` were corrected to the shipped path in the same change; the ADR text is left as the historical record.
+
 ---
 
 ## ADR-027: SimGrid Lessons Distributed Across Modules, Not Module 12

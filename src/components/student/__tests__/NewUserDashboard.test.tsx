@@ -29,12 +29,20 @@ describe("NewUserDashboard", () => {
     expect(html).toContain("Browse courses");
   });
 
-  it("renders three what-you'll-find cards (Courses, Dashboard, Simulators)", () => {
+  it("renders three what-you'll-find cards (Courses, Guided tour, Simulators)", () => {
     const html = renderToString(<NewUserDashboard user={{ firstName: "Maria" }} />);
     expect(html).toContain("Courses");
-    expect(html).toContain("Dashboard");
+    expect(html).toContain("Guided tour");
     expect(html).toContain("Simulators");
     expect(html).toContain('aria-label="What you&#x27;ll find"');
+  });
+
+  it("points the second card at the welcome tour, not back at the dashboard", () => {
+    const html = renderToString(<NewUserDashboard user={{ firstName: "Maria" }} />);
+    expect(html).toContain('href="/welcome"');
+    // The dashboard page renders this component for a student with no
+    // enrollment, so a /dashboard link here reloads the identical page.
+    expect(html).not.toContain('href="/dashboard"');
   });
 
   it("links FAQ in the footer", () => {

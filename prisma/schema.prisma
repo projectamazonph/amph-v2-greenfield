@@ -602,6 +602,8 @@ model XPEvent {
   updatedById String?
 
   @@index([userId])
+  // findByUserId filters on userId and sorts by createdAt desc.
+  @@index([userId, createdAt])
   @@map("xp_events")
 }
 
@@ -663,6 +665,8 @@ model Quiz {
   createdById String?
   updatedById String?
 
+  // findByCourseId filters on courseId.
+  @@index([courseId])
   @@map("quizzes")
 }
 
@@ -682,6 +686,8 @@ model QuizQuestion {
   createdById String?
   updatedById String?
 
+  // Questions are loaded by quizId.
+  @@index([quizId])
   @@map("quiz_questions")
 }
 
@@ -697,6 +703,8 @@ model QuizOption {
   createdById String?
   updatedById String?
 
+  // Options are loaded by questionId.
+  @@index([questionId])
   @@map("quiz_options")
 }
 

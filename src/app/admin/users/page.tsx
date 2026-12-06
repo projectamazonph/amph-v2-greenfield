@@ -127,22 +127,33 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
         </p>
       ) : null}
 
-      {/* Filter form — GET submission updates URL params; server re-renders */}
+      {/* Filter form — GET submission updates URL params; server re-renders.
+          Each control carries an explicit accessible name: a placeholder is
+          not a label, and a bare <select> announces only its current
+          option. The audit-log page uses visible <label><span> wrappers;
+          this form keeps its flat layout, so the names come from
+          aria-label instead. */}
       <form className={styles.filters} method="get">
         <input
           type="text"
           name="search"
           defaultValue={search ?? ""}
           placeholder="Search name or email"
+          aria-label="Search name or email"
           className={styles.searchInput}
         />
-        <select name="role" defaultValue={role ?? ""} className={styles.select}>
+        <select name="role" defaultValue={role ?? ""} aria-label="Role" className={styles.select}>
           <option value="">All roles</option>
           <option value="STUDENT">Student</option>
           <option value="INSTRUCTOR">Instructor</option>
           <option value="ADMIN">Admin</option>
         </select>
-        <select name="tier" defaultValue={tier ?? ""} className={styles.select}>
+        <select
+          name="tier"
+          defaultValue={tier ?? ""}
+          aria-label="Subscription tier"
+          className={styles.select}
+        >
           <option value="">All tiers</option>
           <option value="FREE">Free</option>
           <option value="STARTER">Starter</option>

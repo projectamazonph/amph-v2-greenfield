@@ -46,6 +46,58 @@ export class InMemoryUserRepository implements UserRepository {
     return Result.ok(Array.from(this.users.values()));
   }
 
+  async countByRole(role: Role): Promise<Result<number, UserError>> {
+    let count = 0;
+    for (const user of this.users.values()) {
+      if (user.role === role) count += 1;
+    }
+    return Result.ok(count);
+  }
+
+  async list(filters: {
+    search?: string;
+    role?: Role;
+    subscriptionTier?: SubscriptionTier;
+    page?: number;
+    pageSize?: number;
+  }): Promise<
+    Result<
+      { users: readonly User[]; totalCount: number; page: number; pageSize: number },
+      UserError
+    >
+  > {
+    const page = Math.max(1, Math.floor(filters.page ?? 1));
+    const rawPageSize = Math.max(1, Math.floor(filters.pageSize ?? 25));
+    const pageSize = Math.min(rawPageSize, 100);
+    const skip = (page - 1) * pageSize;
+
+    // Every whitespace-separated token has to match the first name,
+    // the last name or the email (case-insensitively). That keeps
+    // "maria santos" working as a full-name search, which a plain
+    // per-field OR would miss.
+    const tokens = (filters.search ?? "").trim().split(/\s+/).filter(Boolean);
+    const matches = (user: User): boolean => {
+      if (filters.role && user.role !== filters.role) return false;
+      if (filters.subscriptionTier && user.subscriptionTier !== filters.subscriptionTier) {
+        return false;
+      }
+      if (tokens.length === 0) return true;
+      const fields = [user.firstName, user.lastName, user.email].map((v) => v.toLowerCase());
+      return tokens.every((token) => {
+        const needle = token.toLowerCase();
+        return fields.some((field) => field.includes(needle));
+      });
+    };
+
+    const filtered = Array.from(this.users.values()).filter(matches);
+    // Newest first, matching PrismaUserRepository.list().
+    filtered.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+
+    const totalCount = filtered.length;
+    const users = filtered.slice(skip, skip + pageSize);
+    return Result.ok({ users, totalCount, page, pageSize });
+  }
+
   async findByEmail(email: string): Promise<Result<User, UserError>> {
     const id = this.emailIndex.get(email.toLowerCase());
     if (!id) return Result.err({ kind: "not_found" });

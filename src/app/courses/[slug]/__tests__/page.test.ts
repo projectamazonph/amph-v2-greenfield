@@ -102,8 +102,27 @@ describe("/courses/[slug] page — course quizzes", () => {
     const pagePath = path.resolve(process.cwd(), "src/app/courses/[slug]/page.tsx");
     const source = await fs.readFile(pagePath, "utf8");
 
-    expect(source).toMatch(/quizRepo\.findByCourseId/);
+    expect(source).toMatch(/quizRepo\.findSummariesByCourseId/);
     expect(source).toMatch(/\/quizzes\/\$\{quiz\.id\}/);
+  });
+});
+
+describe("/courses/[slug] page — one catalog read per request", () => {
+  // generateMetadata() and the page body both need the course. Without
+  // React's cache() the whole use case ran twice per request.
+  const readPage = () =>
+    fs.readFile(path.resolve(process.cwd(), "src/app/courses/[slug]/page.tsx"), "utf8");
+
+  it("imports cache() from react", async () => {
+    const source = await readPage();
+    expect(source).toMatch(/import\s*\{\s*cache\s*\}\s*from\s*["']react["']/);
+  });
+
+  it("routes both the metadata and the body through the cached loader", async () => {
+    const source = await readPage();
+    expect(source).toMatch(/const loadCatalogCourse = cache\(/);
+    const calls = source.match(/await loadCatalogCourse\(slug\)/g) ?? [];
+    expect(calls.length).toBe(2);
   });
 });
 

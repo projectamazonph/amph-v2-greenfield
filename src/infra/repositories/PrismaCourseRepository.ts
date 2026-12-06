@@ -77,6 +77,15 @@ export class PrismaCourseRepository implements CourseRepository {
     }
   }
 
+  async count(): Promise<Result<number, CourseError>> {
+    try {
+      const count = await this.db.course.count();
+      return Result.ok(count);
+    } catch (err) {
+      return Result.err({ kind: "db_error", message: String(err) });
+    }
+  }
+
   async findById(id: string): Promise<Result<Course, CourseError>> {
     try {
       const row = await this.db.course.findUnique({ where: { id } });

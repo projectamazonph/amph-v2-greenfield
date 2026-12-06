@@ -27,9 +27,9 @@ Scope the change to one sentence, build the sheet, dry-run it through Amazon's v
 A production operator who runs a real bulk change works in four stages:
 
 1. **Scope the change.** Write one sentence that says what the sheet will and will not change. A bulk upload that touches two unrelated intents is a sheet that will fail validation or break an unrelated campaign.
-3. **Build the sheet.** Use the template Amazon provides. Match the column names exactly. Check the entity types (campaign, ad group, keyword, product targeting). Use the action field correctly (create, update, delete).
-4. **Dry-run.** Validate the sheet before you upload. Amazon grades the upload the same way the simulator does. A row with the wrong entity type, a missing required field, or an invalid action will fail.
-2. **Ship.** Upload, then read the result row by row. Log the rows that failed and the rows that succeeded. The failed rows tell you what to fix before the next upload.
+2. **Build the sheet.** Use the template Amazon provides. Match the column names exactly. Check the entity types (campaign, ad group, keyword, product targeting). Use the action field correctly (create, update, delete).
+3. **Dry-run.** Validate the sheet before you upload. Amazon grades the upload the same way the simulator does. A row with the wrong entity type, a missing required field, or an invalid action will fail.
+4. **Ship.** Upload, then read the result row by row. Log the rows that failed and the rows that succeeded. The failed rows tell you what to fix before the next upload.
 
 A common pitfall is uploading a sheet that mixes update and create actions. A row with an existing campaign entity ID and the create action will reject. A row with the delete action but no entity ID will reject. Read the result, do not assume success.
 
@@ -50,7 +50,7 @@ A high score with a mixed action set is a sheet that will reject some rows on th
 
 ## Your turn
 
-Open Bulk File at `/practice/simgrid/bulk-file.html`. Pick one change. Scope it, build the sheet, dry-run, and read the result. At the end, write the scope sentence, the action set, and the rows that needed a fix.
+Open Bulk File at `/practice/bulk-file.html`. Pick one change. Scope it, build the sheet, dry-run, and read the result. At the end, write the scope sentence, the action set, and the rows that needed a fix.
 
 ## Fact card
 

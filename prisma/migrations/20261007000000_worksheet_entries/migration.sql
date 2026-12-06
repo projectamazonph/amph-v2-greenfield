@@ -12,6 +12,39 @@
 -- No production data was written to redun before deletion (the feature
 -- never shipped to a populated environment per the delete commits), so
 -- there is no backfill to write here.
+--
+-- Production deploy note: PR #656 deleted the prior
+-- 20260929180000_story_163_worksheet_entries migration file and added
+-- this one. Production's _prisma_migrations table still has the deleted
+-- migration applied (with the wide-row worksheet_entries table), so
+-- prisma migrate deploy on Vercel would otherwise fail with "table
+-- worksheet_entries already exists" once the drift is reconciled. The
+-- guarded drop below lets this migration land cleanly against both
+-- a fresh database and one that still has the old wide-row table.
+--
+-- Safety guard (2026-12-06): the previous revision of this file ran an
+-- unconditional `DROP TABLE IF EXISTS ... CASCADE`, which would destroy
+-- any legacy student rows on the next production deploy and would
+-- silently drop dependent objects. The drop is now conditional:
+--   * no table            -> nothing to do
+--   * table with rows     -> RAISE EXCEPTION, so the deploy fails loudly
+--                            and the operator decides how to archive or
+--                            migrate the data
+--   * table with no rows  -> dropped with RESTRICT (the default), so a
+--                            dependent object also fails the deploy
+--                            instead of being dropped silently
+DO $$
+BEGIN
+  IF to_regclass('public.worksheet_entries') IS NULL THEN
+    RETURN;
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM public.worksheet_entries LIMIT 1) THEN
+    RAISE EXCEPTION 'worksheet_entries still holds rows; refusing to drop it. Archive or migrate the legacy rows, then re-run the deploy.';
+  END IF;
+
+  DROP TABLE public.worksheet_entries;
+END $$;
 
 CREATE TABLE "worksheet_entries" (
     "id"         TEXT NOT NULL,

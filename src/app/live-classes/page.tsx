@@ -6,6 +6,7 @@
  * the student's enrollments and current RSVPs.
  */
 
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, CalendarBlank, Clock } from "@phosphor-icons/react/dist/ssr";
 import buttonStyles from "@/components/ui/Button.module.css";
@@ -14,6 +15,10 @@ import { Badge, Card } from "@astryxdesign/core";
 import { buildContainer } from "@/composition/container";
 import { requireAuth } from "@/lib/auth";
 import styles from "./page.module.css";
+
+export const metadata: Metadata = {
+  title: "Live classes | Project Amazon PH Academy",
+};
 
 export const dynamic = "force-dynamic";
 

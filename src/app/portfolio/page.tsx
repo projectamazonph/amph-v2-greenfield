@@ -7,12 +7,17 @@
  * No simulator percentage is labelled as certification.
  */
 
+import type { Metadata } from "next";
 import Link from "next/link";
 import { StudentShell } from "@/components/student/StudentShell";
 import { Card, Badge } from "@astryxdesign/core";
 import { buildContainer } from "@/composition/container";
 import { requireAuth } from "@/lib/auth";
 import styles from "./page.module.css";
+
+export const metadata: Metadata = {
+  title: "Portfolio | Project Amazon PH Academy",
+};
 
 export const dynamic = "force-dynamic";
 

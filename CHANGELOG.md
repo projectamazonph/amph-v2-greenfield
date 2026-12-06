@@ -4,6 +4,64 @@ All notable changes to Project Amazon PH Academy v2 are documented here.
 
 ## [Unreleased]
 
+### 2026-12-06 repo review fix pass
+
+The whole-repo review in `docs/audit-2026-12-06-repo-review.md` reported three P0 defects, 13 efficiency items, 13 UI and accessibility items, 12 content items and a set of architecture and hygiene notes. This section records what the fix pass changed.
+
+**P0**
+
+- `prisma/migrations/20261007000000_worksheet_entries/migration.sql` no longer runs an unguarded `DROP TABLE ... CASCADE` against production. It returns early when the legacy table is absent, raises an exception when the table still holds rows, and drops with the default RESTRICT behaviour otherwise. `vercel.json` runs `pnpm prisma:deploy` on every production build, so the statement still executes on the next deploy; confirming `_prisma_migrations` and the row count against production remains an operator step.
+- The 12 SimGrid drill lessons, `CURRICULUM-SYLLABUS.md` and `docs/runbooks/simgrid-practice.md` point at `/practice/<file>.html`, which is the path `src/app/practice/[...slug]/page.tsx` resolves. A new gate, `tests/content/practice-links.test.ts`, fails if any `/practice/...` path in a lesson or the syllabus stops resolving through the manifest.
+- In-lesson self-checks render. `src/lib/mdx/self-check-plugin.ts` is a remark plugin that converts the authored `<SelfCheck ... />` blocks into the `data-amph-block` form the lesson renderer already understands, so all 26 retrieval checks reach the DOM with their real props and LEARN-040 tracking can fire. The authored syntax is unchanged. `tests/content/self-check-blocks.test.ts` runs the renderer's own parser over every authored block, so a malformed attribute fails CI instead of silently hiding a check.
+
+**Efficiency and data access**
+
+- `GetAdminDashboardStats` issues six concurrent database aggregates instead of one whole-table user read plus three queries per user. New port methods: `UserRepository.countByRole`, `UserRepository.list`, `CourseRepository.count`, `IEnrollmentRepository.countByStatus`, `IOrderRepository.sumPaidTotalMinor`, `IOrderRepository.countRefundRequests`, `ICertificateRepository.countNotRevoked`. `pendingRefunds` is a count, so it is right above 100, and revenue is summed in integer minor units and divided by 100 once.
+- `ListUsers` delegates to `UserRepository.list`, which filters, pages and counts in the database and selects neither `password` nor `twoFactorSecret`.
+- `IQuizRepository.findSummariesByCourseId` returns quiz titles, question counts and passing scores without hydrating questions, options and answer keys.
+- `ILessonRepository.findSummariesByModuleIds` replaces the per-module N+1 in the catalog read and omits the lesson `content` JSON. `src/app/courses/[slug]/page.tsx` memoizes the catalog read per request with React `cache()`.
+- New migration `20261012000000_audit_indexes` adds indexes on `Quiz.courseId`, `QuizQuestion.quizId`, `QuizOption.questionId` and `XPEvent(userId, createdAt)`.
+- `AdminListPayments` batches buyer lookups through the existing `findByIds`.
+- `PrismaQuizAttemptRepository` writes an attempt and its answers in one `$transaction` with `createMany`, and reads the answers back in one query.
+- `src/proxy.ts` caches the maintenance flag in module scope for 15 seconds instead of reading the database on every request. The three `x-amph-*` response headers nothing reads are gone, and the stale Edge-runtime comment is corrected.
+- The dashboard hero stats use the new `IXPEventRepository.sumForUser` and `findRecentByUserId` instead of summing every XP event row in JavaScript.
+- `AuthorizeLessonAccess` accepts an already-loaded course and enrollment, so the lesson page stops re-reading both rows. The decision logic is unchanged; three new tests assert that no repository read happens when they are supplied.
+- The inert `revalidate = 3600` on `/courses` is removed. The route stays dynamic because it reads the session cookie.
+
+**UI and accessibility**
+
+- Command palette options have ids and the input sets `aria-activedescendant`.
+- The notification dropdown closes on Escape and on an outside click, moves focus into the panel, and states unread in text; the bell and "mark all read" meet a 44px target.
+- "Mark as Complete" uses `SubmitButton`, so it has an in-flight state.
+- The first-run dashboard card points at `/welcome` instead of reloading `/dashboard`.
+- `/admin/users` filter controls have accessible names.
+- The three tables whose page numbers did nothing (`AdminUsersTable`, `AdminCoursesTable`, `AdminResourcesTable`) no longer render the dead control.
+- "Revoke all sessions" uses `ConfirmSubmitButton`.
+- The FAQ no longer says the connected-account simulator does not exist.
+- The root layout sets a title template and six routes export their own titles.
+- Four admin routes gained a `loading.tsx`: `announcements` and its `new` and `[id]/edit` children, and `maintenance`.
+- `/tools` no longer reads the simulator registry and discards the result.
+- The eight admin list pages that had no search or pagination (`discount-codes`, `live-classes`, `quizzes`, `badges`, `simulators`, `certificates`, `announcements`, `capstone`) now have a URL-driven search box with a real label, a pager with a "Showing X to Y of Z" summary, and an empty state that separates "none yet" from "none match". Shared `AdminListSearchForm`, `AdminListPagination` and `adminList` helpers live under `src/components/admin/`. Certificates page in the database through the new `ICertificateRepository.listPaged` and `countByStatus`, so the status tabs read counts instead of running three full list reads; the other seven filter and slice the bounded rows they already fetched.
+
+**Content**
+
+- `9.5`'s self-check explanation no longer breaks on unescaped quotes.
+- `8.3` no longer prints the same five-bullet list twice. The surviving section and the `8.1`, `8.2` and `8.3` headings are "Field Notes"; the `pro-tips` anchor is preserved so no worksheet row is orphaned.
+- `4.5` and `11.5` number their steps in order, and `3.4`, `7.4` and `9.4` now match what each lesson actually lists. `6.3` no longer ends on an exclamation mark the voice guide bans.
+- `CLAUDE.md` says 57 lessons, `AGENTS.md` lists the `scripts/__tests__` Vitest glob, and `docs/decisions.md` records the shipped `/practice/<file>.html` path.
+
+**Test hygiene**
+
+- `vitest.config.ts` sets `testTimeout: 15000`. The readiness-probe test imports its route once at the top instead of once per test.
+- The skipped `useUnsavedChanges` S11 test is un-skipped and rewritten. The original called `rerender` on an unmounted root, which React rejects; the new version mounts a fresh root and counts capture-phase click registrations and removals.
+- `.gitignore` covers the untracked root scratch files the review listed.
+
+**Deliberately not changed**
+
+- Answer keys and teaching decisions that need the content owner: `6.4`'s keyed answer, `9.5`'s click threshold, the click-threshold ladder across `7.1` and `7.3`, the `2.4` versus `4.1` budget split, `1.1`'s five check questions with no key, and Module 0 Q4. The 12 SimGrid lessons still have no quiz questions and no worksheet artifact; that is curriculum authoring, not a defect fix.
+- `src/lib/toolBridge.ts` and `src/lib/glossary.ts` remain dead code whose only importer is their own test. Wiring either is a product decision.
+- Six `src/domain/curriculum/__tests__` files still import `@/infra/content/NodeContentReader`. They assert contracts against the real curriculum files on disk, so the dependency is inherent to what they check.
+
 ### LEARN-050 first job-ready resource pack (3 of 6 shipped)
 
 Wave 5 closes with the sixth simulator on `/tools`. Connected-Account mirrors a mock Amazon Advertising API: the published scenario carries a campaign snapshot (per-keyword economics) and a recent Search Term Report, the student adjusts bids and triages, and `gradeAttempt()` scores the response against ground truth baked into the scenario. No live Amazon account is ever touched — the scenario is the only source of truth for what the student sees, so there is nothing to forge and nothing to leak.

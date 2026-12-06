@@ -4,9 +4,14 @@
  * Tests the 6 stat tile values. We instantiate fresh in-memory repos
  * per test (no buildTestContainer singleton), so each test starts from
  * a known empty state.
+ *
+ * Every stat is a database-side aggregate now, so the tests also pin
+ * the two properties that motivated the change: the dashboard must not
+ * issue a query per user, and the pending-refunds count must not be
+ * capped by the refund list endpoint's limit.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { InMemoryUserRepository } from "@/infra/repositories/InMemoryUserRepository";
 import { InMemoryCourseRepository } from "@/infra/repositories/InMemoryCourseRepository";
 import { InMemoryOrderRepository } from "@/infra/payment/InMemoryOrderRepository";
@@ -144,7 +149,7 @@ describe("GetAdminDashboardStats", () => {
     });
   });
 
-  it("counts students via listAll (filtering by role === STUDENT)", async () => {
+  it("counts students via countByRole (role === STUDENT)", async () => {
     const deps = buildDeps();
     // Insert users via the repo's internal map (the create method only
     // accepts STUDENT role; for admin/instructor we directly set role).
@@ -162,7 +167,7 @@ describe("GetAdminDashboardStats", () => {
     expect(result.value.totalStudents).toBe(2);
   });
 
-  it("counts courses via listAll", async () => {
+  it("counts courses via the database-side count", async () => {
     const deps = buildDeps();
     seedMap<Course>(deps.courseRepo, "courses").set("c1", makeCourse("c1"));
     seedMap<Course>(deps.courseRepo, "courses").set("c2", makeCourse("c2"));
@@ -248,12 +253,47 @@ describe("GetAdminDashboardStats", () => {
     expect(result.value.activeEnrollments).toBe(3);
   });
 
-  it("returns 0 for pendingRefunds (RefundRequestRepository not implemented yet)", async () => {
+  it("returns 0 pendingRefunds when nobody asked for a refund", async () => {
     const deps = buildDeps();
     const uc = new GetAdminDashboardStats(deps);
     const result = await uc.execute();
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.value.pendingRefunds).toBe(0);
+  });
+
+  it("counts pending refunds above 100 (the refund list endpoint caps at 100)", async () => {
+    const deps = buildDeps();
+    for (let i = 0; i < 150; i++) {
+      const order = makePaidOrder(`o${i}`, "u1", "c1", 1000);
+      expect(order.requestRefund("Changed my mind", new Date()).ok).toBe(true);
+      await deps.orderRepo.create(order);
+    }
+
+    const uc = new GetAdminDashboardStats(deps);
+    const result = await uc.execute();
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.pendingRefunds).toBe(150);
+  });
+
+  it("does not issue one query per user", async () => {
+    const deps = buildDeps();
+    seedMap<User>(deps.userRepo, "users").set("u1", makeUser("u1"));
+    seedMap<User>(deps.userRepo, "users").set("u2", makeUser("u2"));
+
+    const listAllSpy = vi.spyOn(deps.userRepo, "listAll");
+    const enrollmentSpy = vi.spyOn(deps.enrollmentRepo, "findByUserId");
+    const orderSpy = vi.spyOn(deps.orderRepo, "findByUserId");
+    const certificateSpy = vi.spyOn(deps.certificateRepo, "findByUserId");
+
+    const uc = new GetAdminDashboardStats(deps);
+    const result = await uc.execute();
+
+    expect(result.ok).toBe(true);
+    expect(listAllSpy).not.toHaveBeenCalled();
+    expect(enrollmentSpy).not.toHaveBeenCalled();
+    expect(orderSpy).not.toHaveBeenCalled();
+    expect(certificateSpy).not.toHaveBeenCalled();
   });
 });
