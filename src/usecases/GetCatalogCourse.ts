@@ -14,9 +14,12 @@
 
 import type { CourseRepository, CourseError } from "@/ports/repositories/CourseRepository";
 import type { IModuleRepository, ModuleError } from "@/ports/repositories/IModuleRepository";
-import type { ILessonRepository, LessonError } from "@/ports/repositories/ILessonRepository";
+import type {
+  ILessonRepository,
+  LessonError,
+  LessonSummary,
+} from "@/ports/repositories/ILessonRepository";
 import { Result } from "@/domain/shared/Result";
-import type { Lesson } from "@/domain/entities/Lesson";
 import type { Module } from "@/domain/entities/Module";
 
 // ── Error helpers ─────────────────────────────────────────────────────────────
@@ -115,27 +118,30 @@ export class GetCatalogCourse {
     let totalLessonCount = 0;
     let totalEstimatedMinutes = 0;
 
-    // Fetch lessons for each module in parallel
-    const lessonResults = await Promise.all(
-      modules.map((m) => this._lessonRepo.findByModuleId(m.id)),
-    );
+    // One batched read for every module's lessons. The per-module call
+    // was an N+1 (one query per module) and it pulled the whole lesson
+    // body, which the catalog never renders.
+    const lessonsResult = await this._lessonRepo.findSummariesByModuleIds(modules.map((m) => m.id));
 
-    for (let i = 0; i < modules.length; i++) {
-      const mod = modules[i]!;
-      const lessonResult = lessonResults[i];
+    if (Result.isErr(lessonsResult)) {
+      return Result.err({
+        kind: "db_error",
+        message: lessonErrorMsg(lessonsResult.error as LessonError),
+      });
+    }
 
-      if (!lessonResult) {
-        return Result.err({ kind: "db_error", message: "Unexpected: missing lesson result" });
+    const lessonsByModule = new Map<string, LessonSummary[]>();
+    for (const lesson of lessonsResult.value) {
+      const bucket = lessonsByModule.get(lesson.moduleId);
+      if (bucket) {
+        bucket.push(lesson);
+      } else {
+        lessonsByModule.set(lesson.moduleId, [lesson]);
       }
+    }
 
-      if (Result.isErr(lessonResult)) {
-        return Result.err({
-          kind: "db_error",
-          message: lessonErrorMsg(lessonResult.error as LessonError),
-        });
-      }
-
-      const lessons: Lesson[] = [...lessonResult.value];
+    for (const mod of modules) {
+      const lessons = lessonsByModule.get(mod.id) ?? [];
       totalLessonCount += lessons.length;
 
       const catalogLessons: CatalogLesson[] = lessons.map((l) => {

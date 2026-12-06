@@ -21,9 +21,10 @@ import { LessonContent } from "../LessonContent";
 import { Module1WorksheetReadView } from "@/components/lesson/Module1WorksheetReadView";
 import type { Lesson as CatalogLesson } from "@/domain/entities/Course";
 import type { Lesson } from "@/domain/entities/Lesson";
+import type { Enrollment } from "@/domain/entities/Enrollment";
 import { LessonSidebar } from "../LessonSidebar";
 import { LessonNavButtons } from "../LessonNavButtons";
-import { Button } from "@/components/ui/Button";
+import { SubmitButton } from "@/components/ui/SubmitButton";
 import { CourseAccessNotice } from "@/components/student/CourseAccessNotice";
 import { Confetti } from "@/components/ui/Confetti";
 import { markLessonCompleteAction } from "@/app/actions/markLessonComplete.action";
@@ -159,18 +160,24 @@ export default async function LessonPage({ params, searchParams }: PageProps) {
   // Load completed lessons from the enrollment (if enrolled).
   let completedLessonIds: string[] = [];
   let hasActiveEnrollment = false;
+  let enrollment: Enrollment | null = null;
   if (userId) {
-    const enrollment = await container.enrollmentRepo.findByUserIdAndCourseId(userId, course.id);
+    enrollment = await container.enrollmentRepo.findByUserIdAndCourseId(userId, course.id);
     if (enrollment) {
       completedLessonIds = enrollment.completedLessonIds;
       hasActiveEnrollment = enrollment.status === "active";
     }
   }
 
+  // The page already holds the course row and this learner's enrollment,
+  // so hand both to the use case and let it skip its own reads. The
+  // decision logic is untouched; only the duplicate queries go away.
   const authResult = await container.authorizeLessonAccess.execute({
     userId: userId ?? "",
     courseId: course.id,
     lessonId,
+    course: courseResult.value,
+    enrollment,
   });
 
   if (!authResult.ok) {
@@ -327,9 +334,12 @@ export default async function LessonPage({ params, searchParams }: PageProps) {
                 </p>
               </div>
               <form action={completeLesson} className={styles.completionForm}>
-                <Button variant={isCompleted ? "secondary" : "primary"} size="md" type="submit">
+                {/* SubmitButton reads useFormStatus, so the control shows a
+                    pending state while the server action runs and stays
+                    disabled once the lesson is recorded. */}
+                <SubmitButton variant={isCompleted ? "ghost" : "primary"} disabled={isCompleted}>
                   {isCompleted ? "Completed" : "Mark as Complete"}
-                </Button>
+                </SubmitButton>
               </form>
             </section>
           ) : null}
@@ -354,11 +364,7 @@ export default async function LessonPage({ params, searchParams }: PageProps) {
  * when the use case fails, so a partial summary never reaches the
  * learner. The wrapper keeps the page itself a server component.
  */
-async function Module1WorksheetReadViewAsync({
-  studentId,
-}: {
-  readonly studentId: string;
-}) {
+async function Module1WorksheetReadViewAsync({ studentId }: { readonly studentId: string }) {
   if (!studentId) return null;
   const container = buildContainer();
   const result = await container.getModule1WorksheetSummary.execute({ studentId });

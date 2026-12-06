@@ -82,6 +82,25 @@ describe("/courses page — catalog card meta line", () => {
   });
 });
 
+describe("/courses page — dynamic rendering", () => {
+  // The route reads the session (getSessionUser), so a cookies() read
+  // opts it out of static generation. A `revalidate` window never
+  // applied, and it claimed a freshness guarantee it did not have.
+  const readPage = () =>
+    fs.readFile(path.resolve(process.cwd(), "src/app/courses/page.tsx"), "utf8");
+
+  it("does NOT export a revalidate window", async () => {
+    const source = await readPage();
+    expect(source).not.toMatch(/export const revalidate/);
+  });
+
+  it("documents that the route is dynamic because it reads the session", async () => {
+    const source = await readPage();
+    expect(source).toMatch(/DYNAMIC, not ISR/);
+    expect(source).toMatch(/getSessionUser/);
+  });
+});
+
 describe("/courses page — cover artwork", () => {
   it("uses the shared course-cover fallback instead of a letter placeholder", async () => {
     const pagePath = path.resolve(process.cwd(), "src/app/courses/page.tsx");

@@ -30,11 +30,61 @@ export interface UserRepository {
   findByIds(ids: readonly string[]): Promise<Result<readonly User[], UserError>>;
 
   /**
-   * List all users. Used by admin pages (e.g., the admin users list,
-   * the admin dashboard's "total students" stat). For a small admin
-   * app this is fine; at scale, add a paginated list() method.
+   * List all users. Only used where the caller genuinely needs every
+   * row (exports, seeding). Admin list views use list() instead so the
+   * whole users table is never pulled into memory.
    */
   listAll(): Promise<Result<readonly User[], UserError>>;
+
+  /**
+   * Count the users that hold a given role.
+   *
+   * Used by the admin dashboard's "total students" tile so the count
+   * is done by the database instead of loading the whole users table.
+   *
+   * Postconditions: the returned number equals the number of user
+   * rows whose role is exactly the argument. Users of every other
+   * role are not counted. Does not mutate state.
+   */
+  countByRole(role: Role): Promise<Result<number, UserError>>;
+
+  /**
+   * Paginated, filtered list of users for admin list views.
+   *
+   * Filtering and paging both happen in the storage layer, so an
+   * admin page never loads the whole users table.
+   *
+   * @param filters.search - case-insensitive match on the user's
+   *   first name, last name or email. The string is trimmed; a blank
+   *   string means "no search filter". Whitespace-separated tokens
+   *   must each match one of those three fields, so "maria santos"
+   *   finds "Maria Santos".
+   * @param filters.role - when set, only users with that role are returned.
+   * @param filters.subscriptionTier - when set, only users with that
+   *   subscription tier are returned.
+   * @param filters.page - 1-based page number. Values below 1 are
+   *   clamped to 1.
+   * @param filters.pageSize - rows per page. Values below 1 are
+   *   clamped to 1 and values above 100 are clamped to 100.
+   *
+   * Postconditions: users holds at most pageSize rows taken from the
+   * filtered set, ordered by creation date (newest first);
+   * totalCount is the number of rows in the whole filtered set, not
+   * the number of returned rows; page and pageSize echo the clamped
+   * values that were used. Does not mutate state.
+   */
+  list(filters: {
+    search?: string;
+    role?: Role;
+    subscriptionTier?: SubscriptionTier;
+    page?: number;
+    pageSize?: number;
+  }): Promise<
+    Result<
+      { users: readonly User[]; totalCount: number; page: number; pageSize: number },
+      UserError
+    >
+  >;
 
   /**
    * Find a user by their email address.

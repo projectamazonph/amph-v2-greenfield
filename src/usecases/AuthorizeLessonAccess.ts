@@ -21,6 +21,7 @@ import type { UserRepository } from "@/ports/repositories/UserRepository";
 import type { CourseRepository } from "@/ports/repositories/CourseRepository";
 import type { IEnrollmentRepository } from "@/ports/repositories/IEnrollmentRepository";
 import type { Course } from "@/domain/entities/Course";
+import type { Enrollment } from "@/domain/entities/Enrollment";
 import { subscriptionMeetsCourseTier } from "@/domain/values/CourseAccessTier";
 import {
   isLessonUnlocked,
@@ -33,6 +34,24 @@ export type AuthorizeLessonAccessInput = {
   userId: string;
   courseId: string;
   lessonId: string;
+  /**
+   * Optional course row the caller has already loaded.
+   *
+   * When present, the use case skips its own `courseRepo.findById` read.
+   * The caller must pass the row the repository would return for
+   * `courseId`; every decision below is computed from the same fields
+   * either way, so the outcome is unchanged.
+   */
+  course?: Course;
+  /**
+   * Optional enrollment for (userId, courseId) the caller has already
+   * loaded. `null` means "no enrollment exists".
+   *
+   * When this property is present, the use case skips its own
+   * `enrollmentRepo.findByUserIdAndCourseId` read. Omit the property
+   * entirely to keep the repository read.
+   */
+  enrollment?: Enrollment | null;
 };
 
 export type AuthorizeLessonAccessDecision =
@@ -63,11 +82,16 @@ export class AuthorizeLessonAccess {
 
   async execute(input: AuthorizeLessonAccessInput): Promise<AuthorizeLessonAccessResult> {
     // 1. Course must exist and be published.
-    const courseResult = await this.deps.courseRepo.findById(input.courseId);
-    if (!courseResult.ok) {
-      return Result.err({ kind: "course_not_found" });
+    let course: Course;
+    if (input.course) {
+      course = input.course;
+    } else {
+      const courseResult = await this.deps.courseRepo.findById(input.courseId);
+      if (!courseResult.ok) {
+        return Result.err({ kind: "course_not_found" });
+      }
+      course = courseResult.value;
     }
-    const course = courseResult.value;
     if (course.status !== "PUBLISHED") {
       return Result.err({ kind: "course_not_found" });
     }
@@ -98,10 +122,10 @@ export class AuthorizeLessonAccess {
     // 6. Active enrollment → full access. Refunded/cancelled/expired
     //    are treated as "not enrolled" (intentional: a refund revokes
     //    access per the audit's P1-3).
-    const enrollment = await this.deps.enrollmentRepo.findByUserIdAndCourseId(
-      input.userId,
-      input.courseId,
-    );
+    const enrollment =
+      input.enrollment !== undefined
+        ? input.enrollment
+        : await this.deps.enrollmentRepo.findByUserIdAndCourseId(input.userId, input.courseId);
     if (enrollment !== null && enrollment.status === "active") {
       return this.guidedDecision(course, input.lessonId, enrollment.completedLessonIds);
     }

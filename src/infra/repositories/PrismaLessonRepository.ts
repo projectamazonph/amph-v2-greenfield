@@ -17,7 +17,11 @@ import { PrismaClient, Prisma } from "@prisma/client";
 import { Result } from "@/domain/shared/Result";
 import { createLesson } from "@/domain/entities/Lesson";
 import type { Lesson, LessonType } from "@/domain/entities/Lesson";
-import type { ILessonRepository, LessonError } from "@/ports/repositories/ILessonRepository";
+import type {
+  ILessonRepository,
+  LessonError,
+  LessonSummary,
+} from "@/ports/repositories/ILessonRepository";
 
 interface LessonRow {
   id: string;
@@ -31,10 +35,16 @@ interface LessonRow {
   updatedAt: Date;
 }
 
+const LESSON_TYPES = ["VIDEO", "TEXT", "QUIZ"] as const;
+
 function isNotFoundError(err: unknown): boolean {
   return (
     !!err && typeof err === "object" && "code" in err && (err as { code: string }).code === "P2025"
   );
+}
+
+function isLessonType(value: string): value is LessonType {
+  return (LESSON_TYPES as readonly string[]).includes(value);
 }
 
 export class PrismaLessonRepository implements ILessonRepository {
@@ -47,6 +57,54 @@ export class PrismaLessonRepository implements ILessonRepository {
         orderBy: { displayOrder: "asc" },
       });
       return Result.ok(rows.map((r) => this.mapRow(r)));
+    } catch (err: unknown) {
+      return Result.err({ kind: "db_error", message: String(err) });
+    }
+  }
+
+  /**
+   * Batch read of several modules' lessons in one query. The per-module
+   * method above costs one query per module, which is an N+1 on any
+   * page that renders a whole course.
+   */
+  async findByModuleIds(
+    moduleIds: readonly string[],
+  ): Promise<Result<readonly Lesson[], LessonError>> {
+    try {
+      if (moduleIds.length === 0) return Result.ok([]);
+      const rows = await this.db.lesson.findMany({
+        where: { moduleId: { in: [...moduleIds] } },
+        orderBy: { displayOrder: "asc" },
+      });
+      return Result.ok(rows.map((r) => this.mapRow(r)));
+    } catch (err: unknown) {
+      return Result.err({ kind: "db_error", message: String(err) });
+    }
+  }
+
+  /**
+   * Batch read of several modules' lessons WITHOUT the `content` JSON
+   * body. Listing surfaces never render the body, and the body is the
+   * expensive column to read.
+   */
+  async findSummariesByModuleIds(
+    moduleIds: readonly string[],
+  ): Promise<Result<readonly LessonSummary[], LessonError>> {
+    try {
+      if (moduleIds.length === 0) return Result.ok([]);
+      const rows = await this.db.lesson.findMany({
+        where: { moduleId: { in: [...moduleIds] } },
+        orderBy: { displayOrder: "asc" },
+        select: {
+          id: true,
+          moduleId: true,
+          title: true,
+          type: true,
+          plannedMinutes: true,
+          displayOrder: true,
+        },
+      });
+      return Result.ok(rows.map((r) => this.mapSummaryRow(r)));
     } catch (err: unknown) {
       return Result.err({ kind: "db_error", message: String(err) });
     }
@@ -156,6 +214,33 @@ export class PrismaLessonRepository implements ILessonRepository {
     } catch (err: unknown) {
       return Result.err({ kind: "db_error", message: String(err) });
     }
+  }
+
+  /**
+   * Hydrate a lesson summary. The `content` body is not selected, so
+   * the type string is validated directly; a corrupt or legacy value
+   * throws and is turned into a db_error by the caller's try/catch,
+   * matching mapRow()'s treatment of a corrupt full row.
+   */
+  private mapSummaryRow(row: {
+    id: string;
+    moduleId: string;
+    title: string;
+    type: string;
+    plannedMinutes: number;
+    displayOrder: number;
+  }): LessonSummary {
+    if (!isLessonType(row.type)) {
+      throw new Error(`Lesson ${row.id} has an invalid persisted type: "${row.type}"`);
+    }
+    return {
+      id: row.id,
+      moduleId: row.moduleId,
+      title: row.title,
+      type: row.type,
+      plannedMinutes: row.plannedMinutes,
+      displayOrder: row.displayOrder,
+    };
   }
 
   private mapRow(row: LessonRow): Lesson {

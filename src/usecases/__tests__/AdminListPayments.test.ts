@@ -32,7 +32,13 @@ describe("AdminListPayments", () => {
     await seedUser("u1", "a@example.com");
     await seedUser("u2", "b@example.com");
     await orderRepo.seedPaidOrder({ id: "o1", userId: "u1", courseId: "c1" });
-    await orderRepo.seedPendingOrder({ id: "o2", userId: "u2", courseId: "c1", paymongoPaymentId: "cs_x", paymongoCheckoutUrl: "http://x" });
+    await orderRepo.seedPendingOrder({
+      id: "o2",
+      userId: "u2",
+      courseId: "c1",
+      paymongoPaymentId: "cs_x",
+      paymongoCheckoutUrl: "http://x",
+    });
 
     const r = await useCase.execute({});
     expect(r.ok).toBe(true);
@@ -43,7 +49,13 @@ describe("AdminListPayments", () => {
   it("filters by status", async () => {
     await seedUser("u1", "a@example.com");
     await orderRepo.seedPaidOrder({ id: "o1", userId: "u1", courseId: "c1" });
-    await orderRepo.seedPendingOrder({ id: "o2", userId: "u1", courseId: "c1", paymongoPaymentId: "cs_x", paymongoCheckoutUrl: "http://x" });
+    await orderRepo.seedPendingOrder({
+      id: "o2",
+      userId: "u1",
+      courseId: "c1",
+      paymongoPaymentId: "cs_x",
+      paymongoCheckoutUrl: "http://x",
+    });
 
     const r = await useCase.execute({ status: "PAID" });
     expect(r.ok).toBe(true);
@@ -93,6 +105,29 @@ describe("AdminListPayments", () => {
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.value.orders.length).toBe(2);
+  });
+
+  it("fetches the buyers in one batch instead of one lookup per buyer", async () => {
+    await seedUser("u1", "alice@example.com");
+    await seedUser("u2", "bob@example.com");
+    await seedUser("u3", "carol@example.com");
+    await orderRepo.seedPaidOrder({ id: "o1", userId: "u1", courseId: "c1" });
+    await orderRepo.seedPaidOrder({ id: "o2", userId: "u2", courseId: "c1" });
+    await orderRepo.seedPaidOrder({ id: "o3", userId: "u3", courseId: "c1" });
+
+    const calls: string[][] = [];
+    const originalFindByIds = userRepo.findByIds.bind(userRepo);
+    userRepo.findByIds = async (ids: readonly string[]) => {
+      calls.push([...ids]);
+      return originalFindByIds(ids);
+    };
+
+    const r = await useCase.execute({ userEmailSearch: "example.com" });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.sort()).toEqual(["u1", "u2", "u3"]);
+    expect(r.value.orders).toHaveLength(3);
   });
 
   it("returns db_error when the repo errors", async () => {

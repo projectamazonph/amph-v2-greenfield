@@ -6,7 +6,11 @@
 
 import { Prisma, PrismaClient } from "@prisma/client";
 import { Result } from "@/domain/shared/Result";
-import type { IQuizRepository, QuizRepositoryError } from "@/ports/repositories/IQuizRepository";
+import type {
+  IQuizRepository,
+  QuizRepositoryError,
+  QuizSummary,
+} from "@/ports/repositories/IQuizRepository";
 import type { Quiz } from "@/domain/entities/Quiz";
 
 export class PrismaQuizRepository implements IQuizRepository {
@@ -130,6 +134,41 @@ export class PrismaQuizRepository implements IQuizRepository {
       );
 
       return Result.ok(result);
+    } catch (err: unknown) {
+      return Result.err({ kind: "db_error", message: String(err) });
+    }
+  }
+
+  /**
+   * Single-query read of a course's quizzes, without the question and
+   * option tree. `findByCourseId` costs one query per quiz plus one per
+   * question plus one per option; this costs exactly one.
+   */
+  async findSummariesByCourseId(
+    courseId: string,
+  ): Promise<Result<readonly QuizSummary[], QuizRepositoryError>> {
+    try {
+      const rows = await this.db.quiz.findMany({
+        where: { courseId },
+        orderBy: { createdAt: "asc" },
+        select: {
+          id: true,
+          courseId: true,
+          title: true,
+          passingScore: true,
+          _count: { select: { questions: true } },
+        },
+      });
+
+      return Result.ok(
+        rows.map((row) => ({
+          id: row.id,
+          courseId: row.courseId,
+          title: row.title,
+          passingScore: row.passingScore,
+          questionCount: row._count.questions,
+        })),
+      );
     } catch (err: unknown) {
       return Result.err({ kind: "db_error", message: String(err) });
     }

@@ -12,11 +12,14 @@
 
 import type { CourseRepository, CourseError } from "@/ports/repositories/CourseRepository";
 import type { IModuleRepository, ModuleError } from "@/ports/repositories/IModuleRepository";
-import type { ILessonRepository, LessonError } from "@/ports/repositories/ILessonRepository";
+import type {
+  ILessonRepository,
+  LessonError,
+  LessonSummary,
+} from "@/ports/repositories/ILessonRepository";
 import { Result } from "@/domain/shared/Result";
 import type { Course } from "@/domain/entities/Course";
 import type { Module } from "@/domain/entities/Module";
-import type { Lesson } from "@/domain/entities/Lesson";
 
 // ── Error helpers ─────────────────────────────────────────────────────────────
 
@@ -134,28 +137,33 @@ export class ListCatalogCourses {
 
     const modules: Module[] = [...modulesResult.value];
 
-    // Fetch lessons for each module in parallel
-    const lessonResults = await Promise.all(
-      modules.map((m: Module) => this._lessonRepo.findByModuleId(m.id)),
+    // One batched read for every module's lessons. The per-module call
+    // was an N+1 (one query per module) and it pulled the whole lesson
+    // body, which the catalog never renders.
+    const lessonsResult = await this._lessonRepo.findSummariesByModuleIds(
+      modules.map((m: Module) => m.id),
     );
+
+    if (Result.isErr(lessonsResult)) {
+      return { slug, ok: false, message: lessonErrorMsg(lessonsResult.error as LessonError) };
+    }
+
+    const lessonsByModule = new Map<string, LessonSummary[]>();
+    for (const lesson of lessonsResult.value) {
+      const bucket = lessonsByModule.get(lesson.moduleId);
+      if (bucket) {
+        bucket.push(lesson);
+      } else {
+        lessonsByModule.set(lesson.moduleId, [lesson]);
+      }
+    }
 
     const moduleSummaries: CatalogModuleSummary[] = [];
     let totalLessons = 0;
     let totalMinutes = 0;
 
-    for (let j = 0; j < modules.length; j++) {
-      const mod = modules[j]!;
-      const lessonResult = lessonResults[j];
-
-      if (!lessonResult) {
-        return { slug, ok: false, message: "Unexpected: missing lesson result" };
-      }
-
-      if (Result.isErr(lessonResult)) {
-        return { slug, ok: false, message: lessonErrorMsg(lessonResult.error as LessonError) };
-      }
-
-      const lessons: Lesson[] = [...lessonResult.value];
+    for (const mod of modules) {
+      const lessons = lessonsByModule.get(mod.id) ?? [];
       totalLessons += lessons.length;
 
       // Sum planned learner time across every lesson type.

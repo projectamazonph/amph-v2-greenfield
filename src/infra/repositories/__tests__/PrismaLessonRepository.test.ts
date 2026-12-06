@@ -39,12 +39,36 @@ class FakePrismaClient {
       }
       return this.rows.find((r) => r.id === args.where.id) ?? null;
     },
-    findMany: async (args: { where?: { moduleId?: string } }) => {
+    findMany: async (args: {
+      where?: { moduleId?: string | { in: readonly string[] } };
+      orderBy?: { displayOrder: "asc" | "desc" };
+      select?: {
+        id?: boolean;
+        moduleId?: boolean;
+        title?: boolean;
+        type?: boolean;
+        plannedMinutes?: boolean;
+        displayOrder?: boolean;
+      };
+    }): Promise<unknown[]> => {
       let rows = [...this.rows];
-      if (args.where?.moduleId !== undefined) {
-        rows = rows.filter((r) => r.moduleId === args.where!.moduleId);
+      const moduleFilter = args.where?.moduleId;
+      if (typeof moduleFilter === "string") {
+        rows = rows.filter((r) => r.moduleId === moduleFilter);
+      } else if (moduleFilter && "in" in moduleFilter) {
+        const wanted = new Set(moduleFilter.in);
+        rows = rows.filter((r) => wanted.has(r.moduleId));
       }
-      return rows.sort((a, b) => a.displayOrder - b.displayOrder);
+      rows.sort((a, b) => a.displayOrder - b.displayOrder);
+      if (!args.select) return rows;
+      return rows.map((row) => ({
+        id: row.id,
+        moduleId: row.moduleId,
+        title: row.title,
+        type: row.type,
+        plannedMinutes: row.plannedMinutes,
+        displayOrder: row.displayOrder,
+      }));
     },
     update: async (args: { where: { id: string }; data: Partial<LessonRow> }) => {
       const row = this.rows.find((r) => r.id === args.where.id);
@@ -143,7 +167,14 @@ describe("PrismaLessonRepository", () => {
   });
 
   it("round-trips a VIDEO lesson's content", async () => {
-    await repo.create(makeLesson({ id: "les_1", type: "VIDEO", content: { durationMinutes: 12 }, plannedMinutes: 12 }));
+    await repo.create(
+      makeLesson({
+        id: "les_1",
+        type: "VIDEO",
+        content: { durationMinutes: 12 },
+        plannedMinutes: 12,
+      }),
+    );
     const found = await repo.findById("les_1");
     expect(found.ok).toBe(true);
     if (!found.ok) return;
@@ -240,6 +271,86 @@ describe("PrismaLessonRepository", () => {
       updatedAt: new Date(),
     });
     const result = await repo.findById("corrupt-1");
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.kind).toBe("db_error");
+  });
+
+  // ── findByModuleIds ─────────────────────────────────────────
+
+  it("findByModuleIds returns the lessons of every asked module in one read", async () => {
+    await repo.create(makeLesson({ id: "les_1", moduleId: "mod_1", displayOrder: 1 }));
+    await repo.create(makeLesson({ id: "les_2", moduleId: "mod_1", displayOrder: 2 }));
+    await repo.create(makeLesson({ id: "les_3", moduleId: "mod_2", displayOrder: 1 }));
+    await repo.create(makeLesson({ id: "les_4", moduleId: "mod_3", displayOrder: 1 }));
+
+    const result = await repo.findByModuleIds(["mod_1", "mod_2"]);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.map((l) => l.id).sort()).toEqual(["les_1", "les_2", "les_3"]);
+    expect(result.value.map((l) => l.displayOrder)).toEqual([1, 1, 2]);
+  });
+
+  it("findByModuleIds returns an empty array for an empty id list", async () => {
+    await repo.create(makeLesson({ id: "les_1", moduleId: "mod_1" }));
+    const result = await repo.findByModuleIds([]);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value).toEqual([]);
+  });
+
+  // ── findSummariesByModuleIds ──────────────────────────────────
+
+  it("findSummariesByModuleIds returns the lessons without their content body", async () => {
+    await repo.create(
+      makeLesson({ id: "les_1", moduleId: "mod_1", title: "One", displayOrder: 1 }),
+    );
+    await repo.create(
+      makeLesson({
+        id: "les_2",
+        moduleId: "mod_2",
+        title: "Two",
+        displayOrder: 1,
+        plannedMinutes: 12,
+      }),
+    );
+
+    const result = await repo.findSummariesByModuleIds(["mod_1", "mod_2"]);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value).toHaveLength(2);
+    const first = result.value.find((l) => l.id === "les_1");
+    expect(first).toEqual({
+      id: "les_1",
+      moduleId: "mod_1",
+      title: "One",
+      type: "TEXT",
+      plannedMinutes: 8,
+      displayOrder: 1,
+    });
+    expect(result.value.find((l) => l.id === "les_2")!.plannedMinutes).toBe(12);
+  });
+
+  it("findSummariesByModuleIds returns an empty array for an empty id list", async () => {
+    const result = await repo.findSummariesByModuleIds([]);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value).toEqual([]);
+  });
+
+  it("findSummariesByModuleIds returns db_error for a corrupt persisted type", async () => {
+    db.rows.push({
+      id: "corrupt-3",
+      moduleId: "mod_1",
+      title: "Corrupt Lesson",
+      type: "NOT_A_TYPE",
+      content: { body: "irrelevant" },
+      plannedMinutes: 0,
+      displayOrder: 1,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    const result = await repo.findSummariesByModuleIds(["mod_1"]);
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.error.kind).toBe("db_error");

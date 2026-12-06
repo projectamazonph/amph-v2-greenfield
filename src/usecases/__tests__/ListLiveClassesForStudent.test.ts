@@ -77,6 +77,9 @@ function makeEnrollments(items: Enrollment[]) {
       items[idx] = enrollment;
       return Result.ok(enrollment);
     },
+    async countByStatus() {
+      return Result.ok(0);
+    },
   };
   return repo;
 }

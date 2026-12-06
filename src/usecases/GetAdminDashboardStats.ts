@@ -16,16 +16,17 @@
  *
  * Stats:
  * - totalStudents: count of users with role === 'STUDENT'
- * - totalCourses: count of all courses (CourseRepository.listAll)
- * - activeEnrollments: count of all enrollments (via per-user findByUserId)
+ * - totalCourses: count of all courses (CourseRepository.count)
+ * - activeEnrollments: count of enrollments with status === 'active'
  * - totalRevenuePhp: sum of paid order amounts in PHP (centavos / 100)
  * - certificatesIssued: count of non-revoked certificates
  * - pendingRefunds: count of orders with a pending refund request
  *
- * Performance: this is a small-N implementation. It iterates all users
- * to compute per-user aggregates. For an admin app with < 100k records
- * this is fine. At scale, add `count()` methods to the repos and use
- * them — see the `// SCALE:` comments in the executor.
+ * Performance: every stat is a database-side aggregate, so the
+ * dashboard costs six fixed queries that run concurrently, not one
+ * whole-table read plus three reads per user. The revenue figure is
+ * summed in integer minor units in SQL and divided by 100 once at the
+ * end, so no float accumulation happens in JavaScript.
  */
 
 import { Result } from "@/domain/shared/Result";
@@ -61,68 +62,58 @@ export class GetAdminDashboardStats {
   ) {}
 
   async execute(): Promise<Result<AdminDashboardStats, GetAdminDashboardStatsError>> {
+    // Six fixed aggregate queries, run concurrently. The previous
+    // implementation loaded every user and then made three more
+    // queries per user, so the page cost 1 + 3N round trips.
+    const [
+      studentsResult,
+      coursesResult,
+      enrollmentsResult,
+      revenueResult,
+      certificatesResult,
+      refundsResult,
+    ] = await Promise.all([
+      this.deps.userRepo.countByRole("STUDENT"),
+      this.deps.courseRepo.count(),
+      this.deps.enrollmentRepo.countByStatus("active"),
+      this.deps.orderRepo.sumPaidTotalMinor(),
+      this.deps.certificateRepo.countNotRevoked(),
+      this.deps.orderRepo.countRefundRequests({ status: "pending" }),
+    ]);
+
     // ── totalStudents ────────────────────────────────────────────
-    // SCALE: replace with userRepo.count({ role: 'STUDENT' })
-    const usersResult = await this.deps.userRepo.listAll();
-    if (!usersResult.ok) {
+    if (!studentsResult.ok) {
       return Result.err({
         kind: "db_error",
-        message: `userRepo.listAll failed: ${usersResult.error.kind}`,
+        message: `userRepo.countByRole failed: ${studentsResult.error.kind}`,
       });
     }
-    const totalStudents = usersResult.value.filter((u) => u.role === "STUDENT").length;
-    const allUsers = usersResult.value;
+    const totalStudents = studentsResult.value;
 
     // ── totalCourses ─────────────────────────────────────────────
-    // SCALE: replace with courseRepo.count()
-    const coursesResult = await this.deps.courseRepo.listAll();
     if (!coursesResult.ok) {
       return Result.err({
         kind: "db_error",
-        message: `courseRepo.listAll failed: ${coursesResult.error.kind}`,
+        message: `courseRepo.count failed: ${coursesResult.error.kind}`,
       });
     }
-    const totalCourses = coursesResult.value.length;
+    const totalCourses = coursesResult.value;
 
     // ── activeEnrollments ────────────────────────────────────────
-    // SCALE: replace with enrollmentRepo.count()
-    let activeEnrollments = 0;
-    for (const user of allUsers) {
-      const r = await this.deps.enrollmentRepo.findByUserId(user.id);
-      if (r.ok)
-        activeEnrollments += r.value.filter((enrollment) => enrollment.status === "active").length;
-    }
+    const activeEnrollments = enrollmentsResult.ok ? enrollmentsResult.value : 0;
 
     // ── totalRevenuePhp ──────────────────────────────────────────
-    // SCALE: replace with orderRepo.sumPaid() (SQL SUM on paid orders)
-    let totalRevenuePhp = 0;
-    for (const user of allUsers) {
-      const r = await this.deps.orderRepo.findByUserId(user.id);
-      if (!r.ok) continue;
-      for (const order of r.value) {
-        if (order.isPaid()) {
-          totalRevenuePhp += order.totalMinor / 100;
-        }
-      }
-    }
+    // The repository sums integer minor units; divide once, here, so
+    // no float accumulation happens in JavaScript.
+    const totalRevenuePhp = revenueResult.ok ? revenueResult.value / 100 : 0;
 
     // ── certificatesIssued ───────────────────────────────────────
-    // SCALE: replace with certificateRepo.count({ revoked: false })
-    let certificatesIssued = 0;
-    for (const user of allUsers) {
-      const r = await this.deps.certificateRepo.findByUserId(user.id);
-      if (!r.ok) continue;
-      for (const c of r.value) {
-        if (!c.revokedAt) certificatesIssued += 1;
-      }
-    }
+    const certificatesIssued = certificatesResult.ok ? certificatesResult.value : 0;
 
     // ── pendingRefunds ─────────────────────────────────────────────
-    const pendingRefundsResult = await this.deps.orderRepo.listRefundRequests({
-      status: "pending",
-      limit: 1_000_000,
-    });
-    const pendingRefunds = pendingRefundsResult.ok ? pendingRefundsResult.value.orders.length : 0;
+    // A database-side count, so the figure is right above 100 pending
+    // refunds (the list endpoint caps its own limit at 100).
+    const pendingRefunds = refundsResult.ok ? refundsResult.value : 0;
 
     return Result.ok({
       totalStudents,

@@ -97,6 +97,32 @@ describe("InMemoryQuizRepository", () => {
     });
   });
 
+  // ── RED: findSummariesByCourseId ───────────────────────────────────────
+
+  describe("findSummariesByCourseId", () => {
+    it("returns the course's quizzes with their question count", async () => {
+      await repo.create(makeQuiz({ id: "quiz-a", courseId: "course-1" }));
+      await repo.create(makeQuiz({ id: "quiz-b", courseId: "course-1" }));
+      await repo.create(makeQuiz({ id: "quiz-c", courseId: "course-2" }));
+
+      const result = await repo.findSummariesByCourseId("course-1");
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value).toHaveLength(2);
+      expect(result.value.map((q) => q.id)).toEqual(["quiz-a", "quiz-b"]);
+      expect(result.value[0]!.questionCount).toBe(1);
+      expect(result.value[0]!.courseId).toBe("course-1");
+      expect(result.value[0]!.passingScore).toBe(70);
+    });
+
+    it("returns an empty array for a course with no quizzes", async () => {
+      const result = await repo.findSummariesByCourseId("nonexistent");
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value).toEqual([]);
+    });
+  });
+
   // ── RED: clear ─────────────────────────────────────────────────────────────
 
   describe("clear", () => {

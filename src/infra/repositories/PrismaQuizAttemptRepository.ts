@@ -18,28 +18,34 @@ export class PrismaQuizAttemptRepository implements IQuizAttemptRepository {
 
   async create(attempt: QuizAttempt): Promise<Result<QuizAttempt, QuizAttemptRepositoryError>> {
     try {
-      await this.db.quizAttempt.create({
-        data: {
-          id: attempt.id,
-          userId: attempt.userId,
-          quizId: attempt.quizId,
-          status: attempt.status,
-          score: attempt.score,
-          passed: attempt.passed,
-          startedAt: attempt.startedAt,
-          completedAt: attempt.completedAt,
-        },
-      });
-
-      for (const answer of attempt.answers) {
-        await this.db.quizAttemptAnswer.create({
+      // The attempt row and its answers are written in one transaction,
+      // so a failure can never leave an attempt holding only some of
+      // its answers. Same shape as PrismaQuizRepository.update().
+      await this.db.$transaction([
+        this.db.quizAttempt.create({
           data: {
-            attemptId: attempt.id,
-            questionId: answer.questionId,
-            selectedOptionId: answer.selectedOptionId,
+            id: attempt.id,
+            userId: attempt.userId,
+            quizId: attempt.quizId,
+            status: attempt.status,
+            score: attempt.score,
+            passed: attempt.passed,
+            startedAt: attempt.startedAt,
+            completedAt: attempt.completedAt,
           },
-        });
-      }
+        }),
+        ...(attempt.answers.length > 0
+          ? [
+              this.db.quizAttemptAnswer.createMany({
+                data: attempt.answers.map((answer) => ({
+                  attemptId: attempt.id,
+                  questionId: answer.questionId,
+                  selectedOptionId: answer.selectedOptionId,
+                })),
+              }),
+            ]
+          : []),
+      ]);
 
       return Result.ok(attempt);
     } catch (err: unknown) {
@@ -49,26 +55,33 @@ export class PrismaQuizAttemptRepository implements IQuizAttemptRepository {
 
   async update(attempt: QuizAttempt): Promise<Result<QuizAttempt, QuizAttemptRepositoryError>> {
     try {
-      await this.db.quizAttempt.update({
-        where: { id: attempt.id },
-        data: {
-          status: attempt.status,
-          score: attempt.score,
-          passed: attempt.passed,
-          completedAt: attempt.completedAt,
-        },
-      });
-
-      await this.db.quizAttemptAnswer.deleteMany({ where: { attemptId: attempt.id } });
-      for (const answer of attempt.answers) {
-        await this.db.quizAttemptAnswer.create({
+      // The graded attempt, the deletion of the old answers and the
+      // insert of the new ones are one transaction. Without it a
+      // failure between the delete and the last insert would leave the
+      // attempt with no answers at all.
+      await this.db.$transaction([
+        this.db.quizAttempt.update({
+          where: { id: attempt.id },
           data: {
-            attemptId: attempt.id,
-            questionId: answer.questionId,
-            selectedOptionId: answer.selectedOptionId,
+            status: attempt.status,
+            score: attempt.score,
+            passed: attempt.passed,
+            completedAt: attempt.completedAt,
           },
-        });
-      }
+        }),
+        this.db.quizAttemptAnswer.deleteMany({ where: { attemptId: attempt.id } }),
+        ...(attempt.answers.length > 0
+          ? [
+              this.db.quizAttemptAnswer.createMany({
+                data: attempt.answers.map((answer) => ({
+                  attemptId: attempt.id,
+                  questionId: answer.questionId,
+                  selectedOptionId: answer.selectedOptionId,
+                })),
+              }),
+            ]
+          : []),
+      ]);
 
       return Result.ok(attempt);
     } catch (err: unknown) {
@@ -129,9 +142,11 @@ export class PrismaQuizAttemptRepository implements IQuizAttemptRepository {
         where: { userId },
         orderBy: { startedAt: "desc" },
       });
-      const attempts = await Promise.all(
-        rows.map(async (row) => this.mapRow(row, await this.loadAnswers(row.id))),
-      );
+      if (rows.length === 0) return Result.ok([]);
+      // One query for every answer of every attempt, grouped in memory,
+      // instead of one query per attempt.
+      const answersByAttempt = await this.loadAnswersForAttempts(rows.map((row) => row.id));
+      const attempts = rows.map((row) => this.mapRow(row, answersByAttempt.get(row.id) ?? []));
       return Result.ok(attempts);
     } catch (err) {
       return Result.err({ kind: "db_error", message: String(err) });
@@ -170,6 +185,37 @@ export class PrismaQuizAttemptRepository implements IQuizAttemptRepository {
       questionId: r.questionId,
       selectedOptionId: r.selectedOptionId,
     }));
+  }
+
+  /**
+   * Load the answers of several attempts in one query, grouped by
+   * attempt id.
+   */
+  private async loadAnswersForAttempts(
+    attemptIds: readonly string[],
+  ): Promise<Map<string, QuizAttemptAnswer[]>> {
+    const grouped = new Map<string, QuizAttemptAnswer[]>();
+    if (attemptIds.length === 0) return grouped;
+    const rows = await this.db.quizAttemptAnswer.findMany({
+      where: { attemptId: { in: [...attemptIds] } },
+    });
+    for (const r of rows as Array<{
+      attemptId: string;
+      questionId: string;
+      selectedOptionId: string;
+    }>) {
+      const answer: QuizAttemptAnswer = {
+        questionId: r.questionId,
+        selectedOptionId: r.selectedOptionId,
+      };
+      const bucket = grouped.get(r.attemptId);
+      if (bucket) {
+        bucket.push(answer);
+      } else {
+        grouped.set(r.attemptId, [answer]);
+      }
+    }
+    return grouped;
   }
 
   private mapRow(

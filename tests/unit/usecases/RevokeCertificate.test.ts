@@ -101,6 +101,9 @@ function buildCertRepo(
     findByUserId: vi.fn(async () => Result.ok([])),
     update: vi.fn(async (c: Certificate) => Result.ok(c)),
     listAll: vi.fn(async () => Result.ok([])),
+    countNotRevoked: vi.fn(async () => Result.ok(0)),
+    listPaged: vi.fn(async () => Result.ok({ rows: [], totalCount: 0, page: 1, pageSize: 25 })),
+    countByStatus: vi.fn(async () => Result.ok({ all: 0, active: 0, revoked: 0 })),
   };
 }
 
@@ -118,6 +121,7 @@ function buildCourseRepo(findByIdResult: Result<Course, CourseError>): CourseRep
   return {
     listPublished: vi.fn(async () => Result.ok([])),
     listAll: vi.fn(async () => Result.ok([])),
+    count: vi.fn(async () => Result.ok(0)),
     findById: vi.fn(async () => findByIdResult),
     findBySlug: vi.fn(async () => Result.ok({} as Course)),
     // STORY-048a: admin CRUD methods (unused by this test)

@@ -81,12 +81,32 @@ class FakePrismaClient {
     findMany: async (args?: {
       where?: { courseId?: string };
       orderBy?: { createdAt: "asc" | "desc" };
-    }) => {
+      select?: {
+        id?: boolean;
+        courseId?: boolean;
+        title?: boolean;
+        passingScore?: boolean;
+        _count?: { select: { questions?: boolean } };
+      };
+    }): Promise<unknown[]> => {
       let rows = this.quizzes;
       if (args?.where?.courseId !== undefined) {
         rows = rows.filter((q) => q.courseId === args.where!.courseId);
       }
-      return [...rows].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+      const sorted = [...rows].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+      if (!args?.select) return sorted;
+      const select = args.select;
+      return sorted.map((row) => ({
+        id: row.id,
+        courseId: row.courseId,
+        title: row.title,
+        passingScore: row.passingScore,
+        _count: {
+          questions: select._count?.select.questions
+            ? this.questions.filter((q) => q.quizId === row.id).length
+            : 0,
+        },
+      }));
     },
 
     update: async (args: { where: { id: string }; data: Partial<QuizRow> }) => {
@@ -388,6 +408,46 @@ describe("PrismaQuizRepository", () => {
       expect(result.ok).toBe(false);
       if (result.ok) return;
       expect(result.error.kind).toBe("not_found");
+    });
+  });
+
+  // ── findSummariesByCourseId: one query, no question tree ─────────────
+
+  describe("findSummariesByCourseId", () => {
+    it("returns the quizzes of a course with their question count", async () => {
+      await repo.create(makeQuiz({ id: "quiz-a", courseId: "course-1" }));
+      await repo.create(makeQuiz({ id: "quiz-b", courseId: "course-1" }));
+      await repo.create(makeQuiz({ id: "quiz-c", courseId: "course-2" }));
+
+      const result = await repo.findSummariesByCourseId("course-1");
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value).toHaveLength(2);
+      expect(result.value.map((q) => q.id)).toEqual(["quiz-a", "quiz-b"]);
+      expect(result.value[0]!.questionCount).toBe(2);
+      expect(result.value[0]!.title).toBe("Test Quiz");
+      expect(result.value[0]!.passingScore).toBe(70);
+    });
+
+    it("does not load the question rows", async () => {
+      await repo.create(makeQuiz());
+      let questionReads = 0;
+      const originalFindMany = db.quizQuestion.findMany;
+      db.quizQuestion.findMany = async (args) => {
+        questionReads += 1;
+        return originalFindMany(args);
+      };
+
+      const result = await repo.findSummariesByCourseId("course-1");
+      expect(result.ok).toBe(true);
+      expect(questionReads).toBe(0);
+    });
+
+    it("returns an empty array for a course with no quizzes", async () => {
+      const result = await repo.findSummariesByCourseId("nope");
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value).toEqual([]);
     });
   });
 

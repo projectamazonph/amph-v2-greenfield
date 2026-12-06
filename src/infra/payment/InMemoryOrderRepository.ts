@@ -129,6 +129,37 @@ export class InMemoryOrderRepository implements IOrderRepository {
     return Result.ok({ orders: page, nextCursor, total });
   }
 
+  /**
+   * Sum the totalMinor of every PAID order, in minor units.
+   *
+   * Mirrors PrismaOrderRepository.sumPaidTotalMinor(): the sum is
+   * over integer minor units, never over pesos.
+   */
+  async sumPaidTotalMinor(): Promise<Result<number, OrderError>> {
+    let total = 0;
+    for (const order of this.orders.values()) {
+      if (order.isPaid()) total += order.totalMinor;
+    }
+    return Result.ok(total);
+  }
+
+  /**
+   * Count the refund requests, using the same filter as
+   * listRefundRequests() so the two can never disagree.
+   */
+  async countRefundRequests(filters: {
+    status?: "pending" | "processed";
+  }): Promise<Result<number, OrderError>> {
+    let count = 0;
+    for (const order of this.orders.values()) {
+      if (order.refundRequestedAt === null) continue;
+      if (filters.status === "pending" && order.refundProcessedAt !== null) continue;
+      if (filters.status === "processed" && order.refundProcessedAt === null) continue;
+      count += 1;
+    }
+    return Result.ok(count);
+  }
+
   async update(order: Order): Promise<Result<Order, OrderError>> {
     this.orders.set(order.id, order);
     return Result.ok(order);

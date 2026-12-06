@@ -124,6 +124,8 @@ describe("AuthorizeLessonAccess (P0-5: preview-leak fix)", () => {
       getPasswordHash: vi.fn(),
       updateTotalXp: vi.fn(),
       listAll: vi.fn(),
+      countByRole: vi.fn(),
+      list: vi.fn(),
       getTwoFactorSecret: vi.fn(),
       setTwoFactorSecret: vi.fn(),
       anonymizeAndDelete: vi.fn(),
@@ -139,6 +141,7 @@ describe("AuthorizeLessonAccess (P0-5: preview-leak fix)", () => {
       findBySlug: vi.fn(),
       listPublished: vi.fn(),
       listAll: vi.fn(),
+      count: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
       archive: vi.fn(),
@@ -148,6 +151,7 @@ describe("AuthorizeLessonAccess (P0-5: preview-leak fix)", () => {
       create: vi.fn(),
       findByUserId: vi.fn(),
       findByCourseId: vi.fn(),
+      countByStatus: vi.fn(),
       findById: vi.fn(),
       update: vi.fn(),
     };
@@ -307,5 +311,57 @@ describe("AuthorizeLessonAccess (P0-5: preview-leak fix)", () => {
     expect(r.ok).toBe(false);
     if (r.ok) return;
     expect(r.error.kind).toBe("user_not_found");
+  });
+
+  // ── Preloaded inputs (efficiency: no duplicate reads) ───
+
+  it("uses a preloaded course and enrollment without reading the repositories", async () => {
+    vi.mocked(mockUserRepo.findById).mockResolvedValue(Result.ok(makeUser()));
+
+    const r = await useCase.execute({
+      userId: "user_01",
+      courseId: "course_01",
+      lessonId: "l1",
+      course: makeCourse(),
+      enrollment: makeEnrollment(),
+    });
+
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.kind).toBe("allowed");
+    expect(mockCourseRepo.findById).not.toHaveBeenCalled();
+    expect(mockEnrollmentRepo.findByUserIdAndCourseId).not.toHaveBeenCalled();
+  });
+
+  it("treats a preloaded null enrollment as no enrollment and skips the read", async () => {
+    vi.mocked(mockUserRepo.findById).mockResolvedValue(Result.ok(makeUser()));
+
+    const r = await useCase.execute({
+      userId: "user_01",
+      courseId: "course_01",
+      lessonId: "l4",
+      course: makeCourse(),
+      enrollment: null,
+    });
+
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.kind).toBe("denied");
+    expect(mockCourseRepo.findById).not.toHaveBeenCalled();
+    expect(mockEnrollmentRepo.findByUserIdAndCourseId).not.toHaveBeenCalled();
+  });
+
+  it("still rejects a preloaded course that is not published", async () => {
+    const r = await useCase.execute({
+      userId: "",
+      courseId: "course_01",
+      lessonId: "l1",
+      course: makeCourse({ status: "DRAFT" }),
+    });
+
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.error.kind).toBe("course_not_found");
+    expect(mockCourseRepo.findById).not.toHaveBeenCalled();
   });
 });

@@ -21,12 +21,16 @@ export interface AdminListPaymentsInput {
   pageSize?: number;
 }
 
-export type AdminListPaymentsError =
-  | OrderError
-  | { kind: "user_error"; message: string };
+export type AdminListPaymentsError = OrderError | { kind: "user_error"; message: string };
 
 export type AdminListPaymentsResult = Result<
-  { orders: readonly Order[]; users: ReadonlyMap<string, User>; total: number; page: number; pageSize: number },
+  {
+    orders: readonly Order[];
+    users: ReadonlyMap<string, User>;
+    total: number;
+    page: number;
+    pageSize: number;
+  },
   AdminListPaymentsError
 >;
 
@@ -71,16 +75,17 @@ export class AdminListPayments {
       if (!allResult.ok) {
         return Result.err({ kind: "user_error", message: String(allResult.error.kind) });
       }
-      const allUserIds = new Set(allResult.value.map((o) => o.userId));
+      const allUserIds = [...new Set(allResult.value.map((o) => o.userId))];
       const matchedUserIds = new Set<string>();
-      for (const userId of allUserIds) {
-        const r = await this.deps.userRepo.findById(userId);
-        if (!r.ok) {
-          return Result.err({ kind: "user_error", message: String(r.error.kind) });
-        }
-        if (r.value.email.toLowerCase().includes(search)) {
-          matchedUserIds.add(userId);
-          users.set(userId, r.value);
+      // One batched read of every buyer, not one query per buyer.
+      const usersResult = await this.deps.userRepo.findByIds(allUserIds);
+      if (!usersResult.ok) {
+        return Result.err({ kind: "user_error", message: String(usersResult.error.kind) });
+      }
+      for (const user of usersResult.value) {
+        if (user.email.toLowerCase().includes(search)) {
+          matchedUserIds.add(user.id);
+          users.set(user.id, user);
         }
       }
       filtered = orders.filter((o) => matchedUserIds.has(o.userId));

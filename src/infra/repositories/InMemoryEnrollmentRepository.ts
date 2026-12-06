@@ -8,7 +8,7 @@ import type {
   IEnrollmentRepository,
   EnrollmentError,
 } from "@/ports/repositories/IEnrollmentRepository";
-import type { Enrollment } from "@/domain/entities/Enrollment";
+import type { Enrollment, EnrollmentStatus } from "@/domain/entities/Enrollment";
 import { Result } from "@/domain/shared/Result";
 
 export class InMemoryEnrollmentRepository implements IEnrollmentRepository {
@@ -62,6 +62,14 @@ export class InMemoryEnrollmentRepository implements IEnrollmentRepository {
     };
     this.enrollments.set(enrollment.id, updated);
     return Result.ok(updated);
+  }
+
+  async countByStatus(status: EnrollmentStatus): Promise<Result<number, EnrollmentError>> {
+    let count = 0;
+    for (const enrollment of this.enrollments.values()) {
+      if (enrollment.status === status) count += 1;
+    }
+    return Result.ok(count);
   }
 
   /** Remove all enrollments. Call between tests. */

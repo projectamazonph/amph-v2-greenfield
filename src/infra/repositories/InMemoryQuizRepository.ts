@@ -4,7 +4,11 @@
  * STORY-031: Quiz + QuizAttempt models + repositories.
  */
 
-import type { IQuizRepository, QuizRepositoryError } from "@/ports/repositories/IQuizRepository";
+import type {
+  IQuizRepository,
+  QuizRepositoryError,
+  QuizSummary,
+} from "@/ports/repositories/IQuizRepository";
 import type { Quiz } from "@/domain/entities/Quiz";
 import { Result } from "@/domain/shared/Result";
 
@@ -26,6 +30,27 @@ export class InMemoryQuizRepository implements IQuizRepository {
       .filter((q) => q.courseId === courseId)
       .sort((a, b) => a.id.localeCompare(b.id));
     return Result.ok(filtered);
+  }
+
+  /**
+   * Quiz list without the question and option tree. Mirrors the
+   * single-query Prisma adapter: one pass over the stored quizzes.
+   */
+  async findSummariesByCourseId(
+    courseId: string,
+  ): Promise<Result<readonly QuizSummary[], QuizRepositoryError>> {
+    const filtered = this.quizzes
+      .filter((q) => q.courseId === courseId)
+      .sort((a, b) => a.id.localeCompare(b.id));
+    return Result.ok(
+      filtered.map((q) => ({
+        id: q.id,
+        courseId: q.courseId,
+        title: q.title,
+        passingScore: q.passingScore,
+        questionCount: q.questions.length,
+      })),
+    );
   }
 
   async findAll(): Promise<Result<readonly Quiz[], QuizRepositoryError>> {

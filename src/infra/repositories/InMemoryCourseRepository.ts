@@ -12,12 +12,18 @@ export class InMemoryCourseRepository implements CourseRepository {
   async listPublished(): Promise<Result<readonly Course[], CourseError>> {
     const all = Array.from(this.courses.values())
       .filter((c) => c.status === "PUBLISHED")
-      .sort((a, b) => a.displayOrder - b.displayOrder || a.createdAt.getTime() - b.createdAt.getTime());
+      .sort(
+        (a, b) => a.displayOrder - b.displayOrder || a.createdAt.getTime() - b.createdAt.getTime(),
+      );
     return Result.ok(all);
   }
 
   async listAll(): Promise<Result<readonly Course[], CourseError>> {
     return Result.ok(Array.from(this.courses.values()));
+  }
+
+  async count(): Promise<Result<number, CourseError>> {
+    return Result.ok(this.courses.size);
   }
 
   async findById(id: string): Promise<Result<Course, CourseError>> {
@@ -79,10 +85,12 @@ export class InMemoryCourseRepository implements CourseRepository {
    * Seed a course with sensible defaults for story-022 access-policy tests.
    * Requires all Course fields including courseTier and previewLessonCount.
    */
-  seedWithAccess(course: Omit<Course, "courseTier" | "previewLessonCount"> & {
-    courseTier: Course["courseTier"];
-    previewLessonCount: Course["previewLessonCount"];
-  }): void {
+  seedWithAccess(
+    course: Omit<Course, "courseTier" | "previewLessonCount"> & {
+      courseTier: Course["courseTier"];
+      previewLessonCount: Course["previewLessonCount"];
+    },
+  ): void {
     this.courses.set(course.id, course as Course);
   }
 

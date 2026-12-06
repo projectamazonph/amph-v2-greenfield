@@ -26,6 +26,14 @@ import type { NextRequest } from "next/server";
 import { buildContainer } from "@/composition/container";
 import { isReadOnlyPreviewRequest } from "@/lib/preview-read-only";
 
+/**
+ * Short-lived cache for the DB-backed maintenance flag. The proxy runs on
+ * every matched request, including RSC navigation payloads and API routes,
+ * so an uncached read added one Postgres round trip in front of every page.
+ */
+const MAINTENANCE_CACHE_TTL_MS = 15_000;
+let maintenanceCache: { enabled: boolean; expiresAt: number } | null = null;
+
 const PROTECTED_PREFIXES = ["/dashboard/", "/admin/", "/enroll/", "/order/"];
 const PROTECTED_EXACT = ["/dashboard", "/enroll", "/order"];
 
@@ -97,13 +105,24 @@ async function checkMaintenanceMode(request: NextRequest): Promise<NextResponse 
     }
   }
 
-  // 3. DB-backed toggle.
-  const { getMaintenanceStatus } = buildContainer();
-  const statusResult = await getMaintenanceStatus.execute();
-  // Degrade gracefully on DB errors: "the site is up" rather than
-  // locking everyone out via a hard 503 from a transient outage.
-  if (!statusResult.ok) return null;
-  if (!statusResult.value.enabled) return null;
+  // 3. DB-backed toggle, cached briefly so the hot path does not pay a
+  // database round trip on every request. The flag changes rarely, and the
+  // env kill switch above still takes effect immediately.
+  const now = Date.now();
+  let enabled: boolean;
+  if (maintenanceCache && maintenanceCache.expiresAt > now) {
+    enabled = maintenanceCache.enabled;
+  } else {
+    const { getMaintenanceStatus } = buildContainer();
+    const statusResult = await getMaintenanceStatus.execute();
+    // Degrade gracefully on DB errors: "the site is up" rather than
+    // locking everyone out via a hard 503 from a transient outage. A failed
+    // read is deliberately not cached, so the next request retries.
+    if (!statusResult.ok) return null;
+    enabled = statusResult.value.enabled;
+    maintenanceCache = { enabled, expiresAt: now + MAINTENANCE_CACHE_TTL_MS };
+  }
+  if (!enabled) return null;
 
   // Admin override: read the role from the JWT exactly the same way
   // the route-protection block does below. We don't re-verify the
@@ -198,10 +217,14 @@ export async function proxy(request: NextRequest) {
   // isn't part of the CSP spec (only 'unsafe-inline' or
   // 'unsafe-hashes' cover it) — hardening that would mean migrating
   // every inline style to CSS Modules first, out of scope here.
-  // btoa(), not Buffer.from(...).toString("base64") — this file runs on
-  // Next.js's Edge Runtime by default (no `export const runtime =
-  // "nodejs"`), and btoa is the Web-standard API guaranteed there,
-  // vs. relying on Buffer's Edge Runtime polyfill.
+  // btoa(), not Buffer.from(...).toString("base64") — btoa is the
+  // Web-standard API and does not depend on a Node Buffer polyfill being
+  // present in whatever runtime the proxy is bundled for.
+  //
+  // Runtime note: this file performs database reads (the maintenance flag
+  // and session revocation), so it must run on the Node.js runtime. An
+  // earlier comment here claimed an Edge default, which was wrong and would
+  // have broken the proxy if anyone had acted on it.
   const nonce = btoa(crypto.randomUUID());
   // React 19's RSC streaming runtime uses eval() to decode the
   // `$RS(slot,promise)` payload that moves streamed content out of the
@@ -329,10 +352,10 @@ export async function proxy(request: NextRequest) {
       }
     }
 
-    // Attach user context to request headers for downstream use
-    res.headers.set("x-amph-user-id", String(jwtResult.value.sub));
-    res.headers.set("x-amph-session-id", String(sessionId ?? ""));
-    res.headers.set("x-amph-role", String(jwtResult.value.role ?? "STUDENT"));
+    // Identity is not forwarded as headers. Server components and actions
+    // resolve the user through getSessionUserId(), which re-verifies the JWT
+    // and the session row. A header would be client-controllable, so nothing
+    // downstream reads one.
   }
 
   // No root redirect: `/` is the public marketing landing page

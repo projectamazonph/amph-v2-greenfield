@@ -10,6 +10,7 @@
  * returns a non-null user.
  */
 
+import type { Metadata } from "next";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
@@ -26,6 +27,10 @@ import { hasCompletedWelcome } from "@/domain/entities/User";
 import type { Course } from "@/domain/entities/Course";
 import type { Enrollment } from "@/domain/entities/Enrollment";
 import styles from "./page.module.css";
+
+export const metadata: Metadata = {
+  title: "Dashboard | Project Amazon PH Academy",
+};
 
 export const dynamic = "force-dynamic";
 
@@ -65,11 +70,11 @@ async function loadDashboardHeroStats(userId: string): Promise<HeroStats> {
   const container = buildContainer();
   const fallback: HeroStats = { totalXp: 0, activeDaysOutOfFive: 0 };
 
-  const xpResult = await container.xpEventRepo.findByUserId(userId);
-  if (!xpResult.ok) return fallback;
-
-  const events = xpResult.value;
-  const totalXp = events.reduce((sum, e) => sum + e.amount, 0);
+  // Total XP is a SQL SUM, so a long-tenured learner no longer drags every
+  // XP event row over the wire just to add them up in JS.
+  const totalResult = await container.xpEventRepo.sumForUser(userId);
+  if (!totalResult.ok) return fallback;
+  const totalXp = totalResult.value;
 
   // Build the most-recent 5 days set from XP events. We bucket by UTC
   // date so a learner crossing midnight in a single session still counts
@@ -83,8 +88,15 @@ async function loadDashboardHeroStats(userId: string): Promise<HeroStats> {
     dayKeys.push(d.toISOString().slice(0, 10));
   }
 
+  // Only the five-day window is read, and only as many rows as the day
+  // buckets can need.
+  const windowStart = new Date(today);
+  windowStart.setUTCDate(today.getUTCDate() - 4);
+  const recentResult = await container.xpEventRepo.findRecentByUserId(userId, windowStart, 500);
+  if (!recentResult.ok) return { totalXp, activeDaysOutOfFive: 0 };
+
   const activeDays = new Set<string>();
-  for (const event of events) {
+  for (const event of recentResult.value) {
     const key = new Date(event.createdAt).toISOString().slice(0, 10);
     if (dayKeys.includes(key)) activeDays.add(key);
   }

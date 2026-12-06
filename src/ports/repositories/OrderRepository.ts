@@ -90,6 +90,35 @@ export interface IOrderRepository {
     Result<{ orders: readonly Order[]; nextCursor: string | null; total: number }, OrderError>
   >;
 
+  /**
+   * Sum the totalMinor of every PAID order, in minor units.
+   *
+   * The sum is computed by the database so no per-order rounding
+   * happens in JavaScript. Callers convert to pesos once, at the end.
+   *
+   * Postconditions: the returned number equals the sum of totalMinor
+   * over the orders whose status is PAID. Orders in any other status
+   * are ignored. Returns 0 when there are no paid orders. Does not
+   * mutate state.
+   */
+  sumPaidTotalMinor(): Promise<Result<number, OrderError>>;
+
+  /**
+   * Count the refund requests by their processing state.
+   *
+   * A "refund request" is any order with refundRequestedAt set.
+   * status "pending" counts the ones that have not been processed
+   * yet, status "processed" counts the ones that have; omitting the
+   * status counts every refund request.
+   *
+   * Postconditions: the returned number equals the number of matching
+   * refund requests. It is a database-side count, so it is not capped
+   * by any list limit. Does not mutate state.
+   */
+  countRefundRequests(filters: {
+    status?: "pending" | "processed";
+  }): Promise<Result<number, OrderError>>;
+
   /** Persist changes to an existing order. */
   update(order: Order): Promise<Result<Order, OrderError>>;
 

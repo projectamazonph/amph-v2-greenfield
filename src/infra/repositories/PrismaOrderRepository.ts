@@ -15,7 +15,7 @@
  * exists at all).
  */
 
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, Prisma } from "@prisma/client";
 import { Result } from "@/domain/shared/Result";
 import { Order } from "@/domain/entities/Order";
 import type { IOrderRepository, OrderError } from "@/ports/repositories/OrderRepository";
@@ -172,14 +172,7 @@ export class PrismaOrderRepository implements IOrderRepository {
     // Build the Prisma where clause. We always require
     // refundRequestedAt: { not: null } because the entire concept of
     // a "refund request" depends on that field being set.
-    const where: Record<string, unknown> = {
-      refundRequestedAt: { not: null },
-    };
-    if (filters.status === "pending") {
-      where.refundProcessedAt = null;
-    } else if (filters.status === "processed") {
-      where.refundProcessedAt = { not: null };
-    }
+    const where = this.refundRequestWhere(filters.status);
 
     // Decode cursor: "{refundRequestedAt.toISOString()}::{id}"
     let cursorId: string | undefined;
@@ -239,6 +232,59 @@ export class PrismaOrderRepository implements IOrderRepository {
     } catch (err: unknown) {
       return Result.err({ kind: "db_error", message: String(err) });
     }
+  }
+
+  /**
+   * Sum the totalMinor of every PAID order, in minor units.
+   *
+   * The aggregation happens in the database so the caller divides by
+   * 100 once, at the end, instead of accumulating floats per order.
+   */
+  async sumPaidTotalMinor(): Promise<Result<number, OrderError>> {
+    try {
+      const agg = await this.db.order.aggregate({
+        where: { status: "PAID" },
+        _sum: { totalMinor: true },
+      });
+      const total = agg._sum.totalMinor;
+      return Result.ok(typeof total === "number" ? total : 0);
+    } catch (err: unknown) {
+      return Result.err({ kind: "db_error", message: String(err) });
+    }
+  }
+
+  /**
+   * Count the refund requests, using the same filter as
+   * listRefundRequests() so the two can never disagree.
+   */
+  async countRefundRequests(filters: {
+    status?: "pending" | "processed";
+  }): Promise<Result<number, OrderError>> {
+    try {
+      const count = await this.db.order.count({
+        where: this.refundRequestWhere(filters.status),
+      });
+      return Result.ok(count);
+    } catch (err: unknown) {
+      return Result.err({ kind: "db_error", message: String(err) });
+    }
+  }
+
+  /**
+   * Prisma filter for the refund-request set.
+   *
+   * A refund request is any order with refundRequestedAt set. The
+   * status narrows it to the requests that have not been processed yet
+   * ("pending") or the ones that have ("processed").
+   */
+  private refundRequestWhere(status?: "pending" | "processed"): Prisma.OrderWhereInput {
+    const where: Prisma.OrderWhereInput = { refundRequestedAt: { not: null } };
+    if (status === "pending") {
+      where.refundProcessedAt = null;
+    } else if (status === "processed") {
+      where.refundProcessedAt = { not: null };
+    }
+    return where;
   }
 
   async update(order: Order): Promise<Result<Order, OrderError>> {

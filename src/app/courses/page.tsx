@@ -9,15 +9,18 @@
  * Course table and enriches them with module metadata from the
  * Module+Lesson tables (populated by the STORY-013 import script).
  *
- * ISR: course catalog data changes rarely (only on deploy via the
- * import script). Revalidate every hour to avoid hitting PostgreSQL
- * on every request while staying reasonably fresh.
+ * This route is DYNAMIC, not ISR: the page reads the session
+ * (getSessionUser) to mark the courses the visitor is already
+ * enrolled in, and a cookies() read opts the route out of static
+ * generation, so a `revalidate` window here never applied.
+ *
+ * Cross-request caching is deliberately not added: an admin course
+ * edit must be visible on the next request, not an hour later.
  */
 
 import Link from "next/link";
 import type { Metadata } from "next";
 
-export const revalidate = 3600;
 import { buildContainer } from "@/composition/container";
 import type { CatalogCourse } from "@/usecases/ListCatalogCourses";
 import { getSessionUser } from "@/lib/auth";
