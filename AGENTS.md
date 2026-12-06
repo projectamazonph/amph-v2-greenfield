@@ -120,7 +120,7 @@ Lessons live in `content/curriculum/modules/` (MDX). Quiz fixtures in `content/c
 
 - Vitest for unit + integration.
 - Playwright for E2E.
-- Tests are collected from `src/**/__tests__/**/*.test.ts(x)`, `tests/**/*.test.ts(x)` and `src/eslint-rules/**/*.test.js` only (see `vitest.config.ts:11-17`). A `foo.test.ts` left beside `foo.ts` outside a `__tests__/` folder is never run by `pnpm test` or CI, which is how the PayMongo adapter test sat uncollected until it moved into `src/infra/payment/__tests__/`. Use `buildTestContainer()` from `src/composition/container.test.ts` for usecase tests.
+- Tests are collected from `src/**/__tests__/**/*.test.ts(x)`, `tests/**/*.test.ts(x)`, `src/eslint-rules/**/*.test.js` and `scripts/__tests__/**/*.test.ts` only (see the `include` array in `vitest.config.ts`). A `foo.test.ts` left beside `foo.ts` outside a `__tests__/` folder is never run by `pnpm test` or CI, which is how the PayMongo adapter test sat uncollected until it moved into `src/infra/payment/__tests__/`. Use `buildTestContainer()` from `src/composition/container.test.ts` for usecase tests.
 - Coverage thresholds enforced in CI are global, not per-directory: 80% lines, 70% branches, 80% functions, 80% statements (`vitest.config.ts:29-32`). Measured on `main`, 2026-09-23: 83.91% lines, 74.37% branches, 82.52% functions, 82.28% statements.
 - Domain functions: 100% branch coverage. They are pure; there is no excuse.
 - Every use case has tests with a fake gateway, fake repos, and a `FixedClock`.

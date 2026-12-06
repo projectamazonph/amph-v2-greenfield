@@ -5,6 +5,10 @@ export default defineConfig({
   plugins: [react()],
   resolve: { tsconfigPaths: true },
   test: {
+    // Several suites dynamically import route modules that pull in
+    // next/server. The 5s default times out on a loaded machine or a slow
+    // CI runner, which produced failures unrelated to the code under test.
+    testTimeout: 15000,
     environment: "node",
     globals: true,
     setupFiles: ["./vitest.setup.ts"],

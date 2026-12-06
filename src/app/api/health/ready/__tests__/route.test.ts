@@ -9,6 +9,10 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
+// One top-level import instead of a per-test dynamic import: the route
+// pulls in next/server, and re-importing it inside every test was a
+// timeout source on a loaded machine.
+import { GET } from "../route";
 
 const pingMock = vi.fn();
 const simulatorRegistryListMock = vi.fn();
@@ -37,7 +41,6 @@ describe("GET /api/health/ready", () => {
 
   it("returns 200 with status ok when the database responds", async () => {
     pingMock.mockResolvedValueOnce({ ok: true, value: undefined });
-    const { GET } = await import("../route");
     const response = await GET();
     expect(response.status).toBe(200);
     const body = await response.json();
@@ -49,7 +52,6 @@ describe("GET /api/health/ready", () => {
       ok: false,
       error: { kind: "db_error", message: "connection refused" },
     });
-    const { GET } = await import("../route");
     const response = await GET();
     expect(response.status).toBe(503);
     const body = await response.json();
@@ -64,7 +66,6 @@ describe("GET /api/health/ready", () => {
         message: "postgresql://user:secret@host/db unreachable",
       },
     });
-    const { GET } = await import("../route");
     const response = await GET();
     const body = await response.json();
     const bodyText = JSON.stringify(body);
@@ -96,7 +97,6 @@ describe("GET /api/health/ready", () => {
       return { ok: true, value: null };
     });
 
-    const { GET } = await import("../route");
     const response = await GET();
     expect(response.status).toBe(503);
     const body = await response.json();
@@ -119,7 +119,6 @@ describe("GET /api/health/ready", () => {
       value: { id: "x", simulatorId: "x" },
     });
 
-    const { GET } = await import("../route");
     const response = await GET();
     expect(response.status).toBe(200);
     const body = await response.json();
@@ -141,7 +140,6 @@ describe("GET /api/health/ready", () => {
       throw new Error("scenarioRepo.findPublished() must not be called when DB ping fails");
     });
 
-    const { GET } = await import("../route");
     const response = await GET();
     expect(response.status).toBe(503);
     const body = await response.json();
