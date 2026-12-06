@@ -2,7 +2,9 @@
  * AdminDiscountCodesTable — Astryx Table for /admin/discount-codes.
  *
  * "use client" only because Table's renderCell prop is a function.
- * No pagination — discount codes list is small enough to show all at once.
+ * The page owns the search box, the pager, and the empty state (it has
+ * to tell "no codes yet" apart from "no codes match the search"), so
+ * this component only renders the table.
  */
 
 "use client";
@@ -108,18 +110,6 @@ export function AdminDiscountCodesTable({ codes }: AdminDiscountCodesTableProps)
     <figure style={{ margin: 0 }}>
       <figcaption className="sr-only">Discount codes</figcaption>
       <Table data={codes} columns={COLUMNS} idKey="id" density="compact" dividers="rows" hasHover />
-      {codes.length === 0 && (
-        <p
-          style={{
-            padding: "var(--space-8)",
-            textAlign: "center",
-            color: "var(--ink-700)",
-            fontSize: "var(--text-sm)",
-          }}
-        >
-          No discount codes yet.
-        </p>
-      )}
     </figure>
   );
 }

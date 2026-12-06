@@ -25,6 +25,17 @@ export interface ScenarioRow extends Record<string, unknown> {
 interface AdminSimulatorsTableProps {
   scenarios: ScenarioRow[];
   currentSimulatorId?: string;
+  /**
+   * Current search term. The simulator filter chips keep it, so a chip
+   * switch narrows by simulator without dropping the search.
+   */
+  search?: string;
+  /**
+   * Copy shown when there is no scenario to list. The page passes it so
+   * the chips stay on screen (an admin still has to be able to switch
+   * the simulator filter while a search comes up empty).
+   */
+  emptyMessage?: string;
 }
 
 const SIMULATOR_IDS: SimulatorId[] = [
@@ -177,7 +188,22 @@ const COLUMNS: TableColumn<ScenarioRow>[] = [
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
-export function AdminSimulatorsTable({ scenarios, currentSimulatorId }: AdminSimulatorsTableProps) {
+export function AdminSimulatorsTable({
+  scenarios,
+  currentSimulatorId,
+  search,
+  emptyMessage,
+}: AdminSimulatorsTableProps) {
+  // Chip links keep the search term and drop the page number, so a
+  // chip switch lands back on page 1.
+  const chipHref = (simulatorId?: string): string => {
+    const params = new URLSearchParams();
+    if (simulatorId) params.set("simulatorId", simulatorId);
+    if (search) params.set("search", search);
+    const query = params.toString();
+    return query ? `/admin/simulators?${query}` : "/admin/simulators";
+  };
+
   return (
     <figure style={{ margin: 0 }}>
       <figcaption className="sr-only">Simulator scenarios</figcaption>
@@ -201,7 +227,7 @@ export function AdminSimulatorsTable({ scenarios, currentSimulatorId }: AdminSim
           Filter by simulator:
         </span>
         <Link
-          href="/admin/simulators"
+          href={chipHref(undefined)}
           style={{
             padding: "4px 10px",
             borderRadius: "var(--radius-full)",
@@ -219,7 +245,7 @@ export function AdminSimulatorsTable({ scenarios, currentSimulatorId }: AdminSim
         {SIMULATOR_IDS.map((id) => (
           <Link
             key={id}
-            href={`/admin/simulators?simulatorId=${id}`}
+            href={chipHref(id)}
             style={{
               padding: "4px 10px",
               borderRadius: "var(--radius-full)",
@@ -237,16 +263,7 @@ export function AdminSimulatorsTable({ scenarios, currentSimulatorId }: AdminSim
         ))}
       </div>
 
-      <Table
-        data={scenarios}
-        columns={COLUMNS}
-        idKey="id"
-        density="compact"
-        dividers="rows"
-        hasHover
-      />
-
-      {scenarios.length === 0 && (
+      {scenarios.length === 0 && emptyMessage ? (
         <p
           style={{
             padding: "var(--space-8)",
@@ -255,8 +272,17 @@ export function AdminSimulatorsTable({ scenarios, currentSimulatorId }: AdminSim
             fontSize: "var(--text-sm)",
           }}
         >
-          No scenarios found.
+          {emptyMessage}
         </p>
+      ) : (
+        <Table
+          data={scenarios}
+          columns={COLUMNS}
+          idKey="id"
+          density="compact"
+          dividers="rows"
+          hasHover
+        />
       )}
     </figure>
   );

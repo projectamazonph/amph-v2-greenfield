@@ -2,7 +2,9 @@
  * AdminLiveClassesTable — Astryx Table for /admin/live-classes.
  *
  * "use client" only because Table's renderCell prop is a function.
- * No pagination — classes list is small enough to show all at once.
+ * The page owns the search box, the pager, and the empty state (it has
+ * to tell "no classes yet" apart from "no classes match the search"),
+ * so this component only renders the table.
  */
 
 "use client";
@@ -114,18 +116,6 @@ export function AdminLiveClassesTable({ liveClasses }: AdminLiveClassesTableProp
         dividers="rows"
         hasHover
       />
-      {liveClasses.length === 0 && (
-        <p
-          style={{
-            padding: "var(--space-8)",
-            textAlign: "center",
-            color: "var(--ink-700)",
-            fontSize: "var(--text-sm)",
-          }}
-        >
-          No live classes scheduled yet.
-        </p>
-      )}
     </figure>
   );
 }

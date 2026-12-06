@@ -146,7 +146,10 @@ export function AdminCoursesTable({
     totalItems: totalCount,
     pageSize,
     variant: "pages",
-    position: "below",
+    // The plugin renders no controls: its own page buttons called a no-op
+    // onPageChange, so clicking a page number did nothing. The <Link>
+    // navigation below the table is the single pagination UI.
+    position: "none",
     align: "center",
   }) as unknown as TablePlugin<CourseRow>;
 

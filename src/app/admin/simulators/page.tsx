@@ -2,6 +2,10 @@
  * /admin/simulators — admin simulator scenario list.
  *
  * STORY-050b. Server component.
+ *
+ * Search and paging are applied to the rows the list use case already
+ * returned. The scenario catalogue is bounded, so the server component
+ * filters and slices without asking the repository for a second query.
  */
 
 import Link from "next/link";
@@ -11,6 +15,14 @@ import { TopBar } from "@/components/admin/TopBar";
 import { Card } from "@astryxdesign/core";
 import type { SimulatorId, SimulatorScenario } from "@/domain/entities/SimulatorScenario";
 import { AdminSimulatorsTable, type ScenarioRow } from "@/components/astryx/AdminSimulatorsTable";
+import { AdminListSearchForm } from "@/components/admin/AdminListSearchForm";
+import { AdminListPagination } from "@/components/admin/AdminListPagination";
+import {
+  DEFAULT_PAGE_SIZE,
+  filterRows,
+  paginateRows,
+  parseListQuery,
+} from "@/components/admin/adminList";
 import styles from "./page.module.css";
 
 /**
@@ -42,13 +54,14 @@ const SIMULATOR_IDS: SimulatorId[] = [
 ];
 
 interface PageProps {
-  searchParams: Promise<{ simulatorId?: string }>;
+  searchParams: Promise<{ search?: string; page?: string; simulatorId?: string }>;
 }
 
 export default async function AdminSimulatorsPage({ searchParams }: PageProps) {
   const sp = await searchParams;
   await requireAdmin();
 
+  const { search, page } = parseListQuery(sp);
   const container = buildContainer();
   const filter: { simulatorId?: SimulatorId } = {};
   if (sp.simulatorId && SIMULATOR_IDS.includes(sp.simulatorId as SimulatorId)) {
@@ -69,7 +82,7 @@ export default async function AdminSimulatorsPage({ searchParams }: PageProps) {
   const scenarios = pickRepresentative(result.value.scenarios);
 
   // Map domain SimulatorScenario[] → ScenarioRow[]
-  const rows: ScenarioRow[] = scenarios.map((s) => ({
+  const allRows: ScenarioRow[] = scenarios.map((s) => ({
     id: s.id,
     scenarioKey: s.scenarioKey,
     version: s.version,
@@ -79,6 +92,9 @@ export default async function AdminSimulatorsPage({ searchParams }: PageProps) {
     difficulty: s.difficulty,
     estimatedMinutes: s.estimatedMinutes,
   }));
+
+  const filtered = filterRows(allRows, search, (s) => [s.name, s.scenarioKey, s.id, s.simulatorId]);
+  const paged = paginateRows(filtered, page, DEFAULT_PAGE_SIZE);
 
   return (
     <div>
@@ -92,9 +108,38 @@ export default async function AdminSimulatorsPage({ searchParams }: PageProps) {
         }
       />
 
+      <AdminListSearchForm
+        action="/admin/simulators"
+        search={search}
+        label="Search simulator scenarios"
+        placeholder="Search name, key, or id"
+        preservedParams={{ simulatorId: filter.simulatorId }}
+      />
+
       <Card padding={6}>
-        <AdminSimulatorsTable scenarios={rows} currentSimulatorId={filter.simulatorId} />
+        {/* The table component keeps the simulator filter chips on screen
+            even when the list comes up empty, so the filter stays usable
+            while a search finds nothing. */}
+        <AdminSimulatorsTable
+          scenarios={paged.items}
+          currentSimulatorId={filter.simulatorId}
+          search={search}
+          emptyMessage={
+            allRows.length === 0
+              ? "No scenarios yet. Add the first one to a simulator."
+              : "No scenarios match this search."
+          }
+        />
       </Card>
+
+      <AdminListPagination
+        pathname="/admin/simulators"
+        page={paged.page}
+        pageSize={paged.pageSize}
+        totalCount={paged.totalCount}
+        query={{ search, simulatorId: filter.simulatorId }}
+        itemLabel="scenarios"
+      />
     </div>
   );
 }

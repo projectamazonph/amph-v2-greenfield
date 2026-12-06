@@ -36,6 +36,19 @@ export interface CommandPaletteProps {
   items: readonly CommandItem[];
 }
 
+/**
+ * DOM id for a result option. The href slug makes the id traceable back
+ * to the item it points at, and the index keeps it unique when two items
+ * share an href.
+ */
+function optionId(index: number, href: string): string {
+  const slug = href
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return `command-option-${slug || "item"}-${index}`;
+}
+
 export function CommandPalette({ items }: CommandPaletteProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -76,7 +89,7 @@ export function CommandPalette({ items }: CommandPaletteProps) {
     return items.filter(
       (item) =>
         item.label.toLowerCase().includes(lower) ||
-        (item.section?.toLowerCase().includes(lower) ?? false)
+        (item.section?.toLowerCase().includes(lower) ?? false),
     );
   }, [items, query]);
 
@@ -95,7 +108,7 @@ export function CommandPalette({ items }: CommandPaletteProps) {
         router.push(filtered[selectedIdx].href);
       }
     },
-    [filtered, selectedIdx, router]
+    [filtered, selectedIdx, router],
   );
 
   // Scroll selected item into view
@@ -103,6 +116,11 @@ export function CommandPalette({ items }: CommandPaletteProps) {
     const el = listRef.current?.children[selectedIdx] as HTMLElement | undefined;
     el?.scrollIntoView({ block: "nearest" });
   }, [selectedIdx]);
+
+  // The input keeps DOM focus, so the selected option is announced through
+  // aria-activedescendant instead of by moving focus onto the option.
+  const selectedItem = filtered[selectedIdx];
+  const activeDescendant = selectedItem ? optionId(selectedIdx, selectedItem.href) : undefined;
 
   if (!open) return null;
 
@@ -124,20 +142,20 @@ export function CommandPalette({ items }: CommandPaletteProps) {
             onKeyDown={handleKeyDown}
             aria-label="Search commands"
             role="combobox"
-            aria-expanded
+            aria-expanded={true}
             aria-controls="command-list"
+            aria-activedescendant={activeDescendant}
           />
           <kbd className={styles.kbd}>Esc</kbd>
         </div>
         <div id="command-list" ref={listRef} className={styles.list} role="listbox">
-          {filtered.length === 0 && (
-            <div className={styles.empty}>No results found</div>
-          )}
+          {filtered.length === 0 && <div className={styles.empty}>No results found</div>}
           {filtered.map((item, i) => {
             const Icon = item.icon;
             return (
               <button
                 key={item.href}
+                id={optionId(i, item.href)}
                 type="button"
                 className={`${styles.item} ${i === selectedIdx ? styles.selected : ""}`}
                 role="option"
@@ -154,9 +172,7 @@ export function CommandPalette({ items }: CommandPaletteProps) {
                   </span>
                 )}
                 <span className={styles.itemLabel}>{item.label}</span>
-                {item.section && (
-                  <span className={styles.itemSection}>{item.section}</span>
-                )}
+                {item.section && <span className={styles.itemSection}>{item.section}</span>}
               </button>
             );
           })}

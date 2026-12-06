@@ -20,9 +20,9 @@
  * in.
  */
 
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
-import { buildContainer } from "@/composition/container";
 import { StudentShell } from "@/components/student/StudentShell";
 import { getSimulatorCopy } from "@/lib/copy/simulatorCopy";
 import { SIMGRID_SIMULATOR_META } from "@/lib/simgrid/manifest";
@@ -31,6 +31,10 @@ import {
   type PublicSimulatorAvailability,
 } from "@/domain/curriculum/PublicCurriculumClaims";
 import styles from "./page.module.css";
+
+export const metadata: Metadata = {
+  title: "Tools | Project Amazon PH Academy",
+};
 
 export const dynamic = "force-dynamic";
 
@@ -146,9 +150,6 @@ const STATUS_LABEL: Record<SimCard["status"], string> = {
 };
 
 export default async function ToolsIndexPage() {
-  const container = buildContainer();
-  const registered = container.simulatorRegistry.list();
-
   return (
     <StudentShell>
       <main id="main-content" tabIndex={-1} className={styles.page}>

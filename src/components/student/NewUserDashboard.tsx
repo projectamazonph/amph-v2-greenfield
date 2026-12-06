@@ -3,7 +3,7 @@
  *
  * Renders for students who have just signed up and not yet completed the
  * welcome tour. Big "Pick your first course" hero, a what-you'll-find grid
- * (Courses / Dashboard / Simulators), and a footer FAQ link.
+ * (Courses / Guided tour / Simulators), and a footer FAQ link.
  *
  * Server component: receives a `user` prop with at least `firstName`; the
  * dashboard page is responsible for switching into this variant when
@@ -37,9 +37,11 @@ export function NewUserDashboard({ user }: { user: NewUserDashboardUser }) {
             Short lessons, quick quizzes, progress that saves automatically.
           </p>
         </Link>
-        <Link href="/dashboard" className={styles.card}>
-          <h2 className={styles.cardTitle}>Dashboard</h2>
-          <p className={styles.cardBody}>Your home base — progress, what to do next, quick links.</p>
+        <Link href="/welcome" className={styles.card}>
+          <h2 className={styles.cardTitle}>Guided tour</h2>
+          <p className={styles.cardBody}>
+            Take the short first-run tour to set up your account and learn how the platform works.
+          </p>
         </Link>
         <Link href="/tools" className={styles.card}>
           <h2 className={styles.cardTitle}>Simulators</h2>

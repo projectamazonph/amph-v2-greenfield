@@ -8,8 +8,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  /* 44x44 minimum touch target (WCAG 2.5.8 target size). */
+  width: 44px;
+  height: 44px;
   padding: 0;
   background: transparent;
   border: 0;
@@ -66,7 +67,9 @@
 .markAll {
   background: transparent;
   border: 0;
-  padding: 0;
+  /* 44px minimum touch target, kept inside the dropdown head. */
+  min-height: 44px;
+  padding: 0 var(--space-3);
   color: var(--accent-text);
   font-size: 13px;
   font-weight: 600;

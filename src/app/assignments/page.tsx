@@ -7,6 +7,7 @@
  * only displays.
  */
 
+import type { Metadata } from "next";
 import Link from "next/link";
 import { StudentShell } from "@/components/student/StudentShell";
 import { Card, Badge } from "@astryxdesign/core";
@@ -14,6 +15,10 @@ import { buildContainer } from "@/composition/container";
 import { requireAuth } from "@/lib/auth";
 import { SubmitAssignmentButton } from "./SubmitAssignmentButton";
 import styles from "./page.module.css";
+
+export const metadata: Metadata = {
+  title: "Assignments | Project Amazon PH Academy",
+};
 
 export const dynamic = "force-dynamic";
 
@@ -35,8 +40,7 @@ export default async function AssignmentsPage() {
           <Card padding={6}>
             <div className={styles.stateBlock}>
               <p className={styles.empty} role="alert">
-                We could not load your assignments right now. Nothing is lost.
-                Refresh to try again.
+                We could not load your assignments right now. Nothing is lost. Refresh to try again.
               </p>
               <Link href="/dashboard" className={styles.stateLink}>
                 Return to dashboard
@@ -58,8 +62,7 @@ export default async function AssignmentsPage() {
             <span className={styles.eyebrow}>Your work</span>
             <h1 className={styles.title}>Assignments</h1>
             <p className={styles.subtitle}>
-              Work your instructor assigned. Submit when it is done; late
-              work still counts.
+              Work your instructor assigned. Submit when it is done; late work still counts.
             </p>
           </div>
         </header>

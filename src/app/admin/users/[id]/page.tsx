@@ -427,7 +427,12 @@ export default async function AdminUserDetailPage({ params, searchParams }: Page
               </div>
             </div>
             <form action={forceSignOut}>
-              <SubmitButton className={styles.dangerButton}>Revoke all sessions</SubmitButton>
+              <ConfirmSubmitButton
+                className={styles.dangerButton}
+                confirmMessage={`Revoke all sessions for ${fullName}? The user will have to sign in again.`}
+              >
+                Revoke all sessions
+              </ConfirmSubmitButton>
             </form>
           </Card>
 
