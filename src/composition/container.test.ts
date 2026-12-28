@@ -869,6 +869,7 @@ export function buildTestContainer(): TestContainer {
       simulatorAttemptRepo,
       artefactRepo,
       retrievalCheckRepo,
+      capstoneRepo,
       clock,
     }),
     // STORY-091: admin quiz CRUD

@@ -16,7 +16,7 @@
 - **Wave 3 (Tool practice and saved evidence):** Done for the planned slice. LEARN-030 (STORY-134), LEARN-032 (STORY-136), LEARN-033 (STORY-135), LEARN-034 (STORY-140), LEARN-035 (STORY-137), LEARN-031 scenario packs (STORY-145) shipped.
 - **Wave 4 (Assessment, capstone, support):** Partial. LEARN-040 (STORY-138), LEARN-041 (STORY-141), LEARN-042 (STORY-142), LEARN-043 capstone submission and readiness (STORY-143), LEARN-044 reviewer queue (STORY-144) shipped. LEARN-045 (help route) not started.
 - **Wave 5 (Job-ready resource pack and learning home):** Planned.
-- **Wave 6 (Measurement, beta, release):** Planned.
+- **Wave 6 (Measurement, beta, release):** Partial. LEARN-060 is shipped: the privacy-safe learning events are documented in `docs/LEARNING-EVENTS.md` and `ExportUserData` now includes `diagnostic` and `capstoneSubmissions` (STORY-LEARN-060). LEARN-061 (moderated beta), LEARN-062 (release scorecard) and LEARN-063 (production release gate) are operator/research steps with no code deliverable here.
 
 ## Why this plan exists
 

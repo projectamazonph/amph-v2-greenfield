@@ -1040,6 +1040,7 @@ function buildProductionContainer(): AppContainer {
       simulatorAttemptRepo,
       artefactRepo,
       retrievalCheckRepo,
+      capstoneRepo,
       clock,
     }),
     // STORY-091: admin quiz CRUD
