@@ -24,6 +24,8 @@ import { PracticeProgressCard } from "@/components/practice/PracticeProgressCard
 import { nextIncompleteLesson } from "@/app/courses/[slug]/lessons/getLessonData";
 import { CourseCover } from "@/components/student/CourseCover";
 import { hasCompletedWelcome } from "@/domain/entities/User";
+import { loadCapstoneManifest } from "@/lib/capstone";
+import { LearningHomeCard } from "@/components/student/LearningHomeCard";
 import type { Course } from "@/domain/entities/Course";
 import type { Enrollment } from "@/domain/entities/Enrollment";
 import styles from "./page.module.css";
@@ -154,6 +156,17 @@ export default async function DashboardPage() {
     );
   }
 
+  // LEARN-053: the learning home summary (next action and why, skill
+  // evidence, available resources, capstone readiness). A failed read hides
+  // the section rather than failing the whole dashboard.
+  const capstoneKinds = loadCapstoneManifest().deliverables.map((d) => d.artefactKind);
+  const learningHomeResult = await buildContainer().getLearningHomeSummary.execute({
+    actorId: user.id,
+    subscriptionTier: user.subscriptionTier,
+    requiredKinds: capstoneKinds,
+  });
+  const learningHome = learningHomeResult.ok ? learningHomeResult.value : null;
+
   // Resume the newest active course at its next incomplete lesson. If a
   // learner has not completed anything yet, this deliberately becomes a
   // start CTA rather than forcing them through the course overview first.
@@ -270,6 +283,8 @@ export default async function DashboardPage() {
             </div>
           </section>
         )}
+
+        {learningHome && <LearningHomeCard summary={learningHome} />}
 
         {/* Continue learning */}
         {inProgress.length > 0 && (

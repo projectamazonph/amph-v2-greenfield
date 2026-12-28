@@ -51,6 +51,7 @@ const mockXpFindByUserId = vi.fn();
 const mockXpSumForUser = vi.fn();
 const mockXpFindRecent = vi.fn();
 const mockGetBestSimgridScore = vi.fn();
+const mockGetLearningHomeSummary = vi.fn();
 vi.mock("@/composition/container", () => ({
   buildContainer: () => ({
     enrollmentRepo: { findByUserId: mockEnrollments },
@@ -65,6 +66,7 @@ vi.mock("@/composition/container", () => ({
       findRecentByUserId: mockXpFindRecent,
     },
     getBestSimgridScore: { execute: mockGetBestSimgridScore },
+    getLearningHomeSummary: { execute: mockGetLearningHomeSummary },
   }),
 }));
 
@@ -161,6 +163,35 @@ describe("DashboardPage (P0-4: post-auth destination)", () => {
     mockXpSumForUser.mockReset();
     mockXpFindRecent.mockReset();
     mockGetBestSimgridScore.mockReset();
+    mockGetLearningHomeSummary.mockReset();
+    mockGetLearningHomeSummary.mockResolvedValue({
+      ok: true,
+      value: {
+        nextAction: {
+          kind: "continue_lesson",
+          title: "Read the data",
+          href: "/courses/amazon-ppc-101/lessons/lesson_2",
+          reason: "This is the next lesson in order.",
+        },
+        skillEvidence: {
+          lessonsCompleted: 1,
+          lessonsTotal: 3,
+          artefactsSubmitted: 0,
+          artefactsDraft: 0,
+          simulatorAttempts: 0,
+          retrievalChecksCorrect: 0,
+          retrievalChecksTotal: 0,
+        },
+        resources: { availableCount: 2, lockedCount: 1, highlights: [] },
+        capstone: {
+          status: null,
+          ready: false,
+          requiredKinds: ["listing-audit", "weekly-readout"],
+          submittedKinds: [],
+          missingKinds: ["listing-audit", "weekly-readout"],
+        },
+      },
+    });
     mockRedirect.mockClear();
     // Default: the freshly-fetched user has already completed the welcome
     // tour, so the existing dashboard path renders. The
@@ -299,6 +330,23 @@ describe("DashboardPage (P0-4: post-auth destination)", () => {
     }
 
     expect(mockGetLatestDiagnostic).toHaveBeenCalledWith("user_01");
+  });
+
+  it("requests the owner-scoped learning home summary with the capstone kinds", async () => {
+    mockGetSessionUser.mockResolvedValue(makeUser());
+    mockEnrollments.mockResolvedValue({ ok: true, value: [] });
+
+    try {
+      await DashboardPage();
+    } catch {
+      // Async server component rendering under node/jsdom
+    }
+
+    expect(mockGetLearningHomeSummary).toHaveBeenCalledWith({
+      actorId: "user_01",
+      subscriptionTier: "FREE",
+      requiredKinds: expect.arrayContaining(["listing-audit", "weekly-readout"]),
+    });
   });
 
   it("wires diagnostic recommendation rendering in the page module source", async () => {

@@ -116,6 +116,7 @@ import { MarkAllNotificationsRead } from "@/usecases/MarkAllNotificationsRead";
 import { InMemoryCapstoneRepository } from "@/infra/repositories/inmemory/InMemoryCapstoneRepository";
 import { SubmitCapstone } from "@/usecases/SubmitCapstone";
 import { GetCapstoneStatus } from "@/usecases/GetCapstoneStatus";
+import { GetLearningHomeSummary } from "@/usecases/GetLearningHomeSummary";
 import { ListCapstoneReviewQueue } from "@/usecases/ListCapstoneReviewQueue";
 import { ReturnCapstoneForReview } from "@/usecases/ReturnCapstoneForReview";
 import { PassCapstoneReview } from "@/usecases/PassCapstoneReview";
@@ -352,6 +353,8 @@ export interface TestContainer extends AppContainer {
   capstoneRepo: InMemoryCapstoneRepository;
   submitCapstone: SubmitCapstone;
   getCapstoneStatus: GetCapstoneStatus;
+  // LEARN-053: dashboard learning home summary (in-memory)
+  getLearningHomeSummary: GetLearningHomeSummary;
   // LEARN-044 (STORY-144): capstone reviewer fakes
   listCapstoneReviewQueue: ListCapstoneReviewQueue;
   returnCapstoneForReview: ReturnCapstoneForReview;
@@ -1112,6 +1115,16 @@ export function buildTestContainer(): TestContainer {
     capstoneRepo,
     submitCapstone: new SubmitCapstone({ capstoneRepo, artefactRepo, idGen, clock }),
     getCapstoneStatus: new GetCapstoneStatus({ capstoneRepo, artefactRepo }),
+    // LEARN-053: dashboard learning home summary (in-memory)
+    getLearningHomeSummary: new GetLearningHomeSummary({
+      enrollmentRepo,
+      courseRepo,
+      artefactRepo,
+      capstoneRepo,
+      simulatorAttemptRepo,
+      retrievalCheckRepo,
+      resourceRepo,
+    }),
     // LEARN-044 (STORY-144): capstone reviewer workflow (in-memory)
     listCapstoneReviewQueue: new ListCapstoneReviewQueue({ capstoneRepo }),
     returnCapstoneForReview: new ReturnCapstoneForReview({
