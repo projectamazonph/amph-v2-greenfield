@@ -4,6 +4,11 @@ All notable changes to Project Amazon PH Academy v2 are documented here.
 
 ## [Unreleased]
 
+### 2026-12-27 worksheet_entries migration preserves legacy rows
+
+- The 2026-12-06 guard in `20261007000000_worksheet_entries` refuses to drop a populated `worksheet_entries` table, so the next production deploy fails instead of losing student rows. Two new migrations now run around it: `20261006000000_worksheet_entries_archive_legacy` renames the legacy wide-row table (and its index and constraint names) to `worksheet_entries_legacy_wide`, and `20261008005000_worksheet_entries_narrow_and_backfill` creates the narrow per-H2 table when it is absent and copies every non-empty, non-soft-deleted legacy value that maps onto a registered `(lessonSlug, h2Anchor, fieldKey)` triple. Of the 34 legacy field columns, 31 map and 3 (`price`, `oneActionThisWeek`, `nextReviewDate`) stay in the archive. Soft-deleted rows and rows whose student no longer exists stay in the archive only. A populated archive is kept; an empty one is dropped. `tests/content/worksheet-backfill-mapping.test.ts` gates the mapping against `src/domain/artifacts/worksheetEntry.ts`.
+- Operator step: a production database where `20261007000000_worksheet_entries` was already recorded as a failed migration must clear that row first with `prisma migrate resolve --rolled-back 20261007000000_worksheet_entries` before the next deploy can apply the archive migration. The migration was exercised against a throwaway Postgres 16 container on a fresh database and on one holding legacy rows: the fresh database applied every migration, and the seeded database kept all four legacy rows in the archive while seven mapped values landed in the narrow table. See `docs/runbooks/migration-recovery.md`.
+
 ### 2026-12-06 repo review fix pass
 
 The whole-repo review in `docs/audit-2026-12-06-repo-review.md` reported three P0 defects, 13 efficiency items, 13 UI and accessibility items, 12 content items and a set of architecture and hygiene notes. This section records what the fix pass changed.
