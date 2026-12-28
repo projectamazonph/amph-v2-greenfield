@@ -1,17 +1,20 @@
-# LEARN-050: First iteration of the job-ready resource pack (3 of 6)
+# LEARN-050: Job-ready resource pack (6 of 6)
 
 **Sprint:** Wave 5 (zero-to-one student journey)
 **Epic:** Career proof / job-readiness
-**Points:** 3
+**Points:** 6
 **Owner:** Ryan
 
-**Status:** Shipped. First 3 of 6 resources in the LEARN-050 pack
+**Status:** Shipped. All 6 resources in the LEARN-050 pack
 (per `docs/LEARNING-EXPERIENCE-8.5-BUILD-PLAN.md` line 141) are
 production-ready: each ships with a real worked example and a real
-blank working copy. The remaining 3 are listed on `/resources` with
-their final title, description, and tier, but their `.md` file is
-explicitly marked "in progress" so a learner who clicks through
-understands they are placeholders, not stubbed claims.
+blank working copy. The first 3 (Campaign Pre-Flight Checklist,
+Keyword Scoring Worksheet, Weekly Client Report) shipped via
+PR #683. The remaining 3 (Negative Keyword Log, ACoS / Bid
+Calculator, PPC Account Onboarding SOP) shipped in this iteration
+with the same worked-example-plus-blank-copy shape, all anchored
+to the lessons the build plan calls out (2.3, 1.3, 0.5
+respectively).
 
 ## Goal
 
@@ -32,14 +35,14 @@ that the worked example is coming.
 
 ### Resource content (under `public/downloads/job-ready-pack/`)
 
-| File | Tier | Anchor lesson | Worked example | Blank copy |
-| --- | --- | --- | --- | --- |
-| `campaign-pre-flight-checklist.md` | STARTER | `4.3-campaign-structure` | yes (Acme auto-water-bottle) | yes |
-| `keyword-scoring-worksheet.md` | STARTER | `2.2-keyword-research-workflow` | yes (5 real keywords, scored) | yes |
-| `weekly-client-report.md` | STARTER | cross-cutting | yes (Acme week ending 2026-10-12) | yes |
-| `negative-keyword-log.md` | STARTER | `2.3-negative-keywords` | placeholder | 3-line preview |
-| `acos-bid-calculator.md` | STARTER | `1.3-acos-tacos-profitability` | placeholder | 3-line preview |
-| `ppc-account-onboarding-sop.md` | PREVIEW | `0.5-client-onboarding` | placeholder | 3-line preview |
+| File                               | Tier    | Anchor lesson                   | Worked example                               | Blank copy                            |
+| ---------------------------------- | ------- | ------------------------------- | -------------------------------------------- | ------------------------------------- |
+| `campaign-pre-flight-checklist.md` | STARTER | `4.3-campaign-structure`        | yes (Acme auto-water-bottle)                 | yes                                   |
+| `keyword-scoring-worksheet.md`     | STARTER | `2.2-keyword-research-workflow` | yes (5 real keywords, scored)                | yes                                   |
+| `weekly-client-report.md`          | STARTER | cross-cutting                   | yes (Acme week ending 2026-10-12)            | yes                                   |
+| `negative-keyword-log.md`          | STARTER | `2.3-negative-keywords`         | yes (13 STR entries, Acme week 1-8)          | yes (15-row template + undo rows)     |
+| `acos-bid-calculator.md`           | STARTER | `1.3-acos-tacos-profitability`  | yes (B0CXYZ1234 after supplier price change) | yes (per-ASIN template, 12 fields)    |
+| `ppc-account-onboarding-sop.md`    | PREVIEW | `0.5-client-onboarding`         | yes (Acme kickoff 2026-08-25)                | yes (7-step client-fillable template) |
 
 The placeholder `.md` files are short on purpose: they describe what
 the resource will cover and explicitly say "in progress" so a learner
@@ -117,7 +120,7 @@ Architecture suite: 912/912 (unchanged).
 ## Acceptance evidence
 
 - Every shipped resource has an owner (`createdById:
-  "system:learn-050"`), a tier (STARTER for 5, PREVIEW for the
+"system:learn-050"`), a tier (STARTER for 5, PREVIEW for the
   onboarding SOP), an associated lesson (4 of 6, with the weekly
   report intentionally cross-cutting), a version date (2026-10-11 in
   every markdown header), a worked example, and a blank working copy.

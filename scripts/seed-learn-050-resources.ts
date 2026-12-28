@@ -7,17 +7,18 @@
  *   1. Campaign pre-flight checklist       (shipped, anchor: 4.3)
  *   2. Keyword scoring worksheet           (shipped, anchor: 2.2)
  *   3. Weekly client report                (shipped, cross-cutting)
- *   4. Negative keyword log                (placeholder, anchor: 2.3)
- *   5. ACoS / bid calculator               (placeholder, anchor: 1.3)
- *   6. PPC account onboarding SOP          (placeholder, anchor: 0.5)
+ *   4. Negative keyword log                (shipped, anchor: 2.3)
+ *   5. ACoS / bid calculator               (shipped, anchor: 1.3)
+ *   6. PPC account onboarding SOP          (shipped, anchor: 0.5)
  *
- * The three shipped resources each have a real worked example and a
- * blank working copy under `public/downloads/job-ready-pack/*.md`. The
- * three placeholder resources have a short "in progress" markdown file
- * so the listing shows the right title, description, and tier without
- * claiming a worked example it does not have yet. The 3-of-6 cut is
- * honest: every shipped row has a real .md; every placeholder row is
- * explicitly marked as in progress.
+ * Each resource has a real worked example and a blank working copy
+ * under `public/downloads/job-ready-pack/*.md`. The four
+ * shipped-in-PR-#683 (preflight, scoring, weekly report) and the
+ * three shipped-in-this-iteration (negative keyword log, ACoS /
+ * bid calculator, onboarding SOP) all follow the same shape: a
+ * short "how to use" section, a worked example walked through
+ * against the Acme Co. auto-water-bottle account, and a blank
+ * template the VA duplicates per client or per ASIN.
  *
  * Idempotent. Re-running upserts by a fixed `id` instead of creating
  * duplicates. The fixed ids are namespaced under `res_jrp_*` to keep
@@ -136,7 +137,7 @@ const RESOURCES: ResourceDef[] = [
     id: "res_jrp_negative_keyword_log",
     title: "Negative Keyword Log",
     description:
-      "A running log of every negative exact and negative phrase added across campaigns, sorted by source. In progress — placeholder shipped so the listing is honest about what is here now and what is coming.",
+      "A running log of every negative exact and negative phrase added across campaigns, sorted by source. Worked example walks through 13 real entries on the Acme Co. auto-water-bottle account; blank copy is appended every Monday after the STR pass.",
     category: "template",
     fileType: "md",
     fileUrl: "/downloads/job-ready-pack/negative-keyword-log.md",
@@ -147,7 +148,7 @@ const RESOURCES: ResourceDef[] = [
     id: "res_jrp_acos_bid_calculator",
     title: "ACoS / Bid Calculator",
     description:
-      "An ACoS calculator the VA fills in per ASIN: average sale value, profit margin before ads, break-even ACoS, target ACoS, and implied max CPC at the target conversion rate. In progress — placeholder shipped now.",
+      "An ACoS calculator the VA fills in per ASIN: average sale value, profit margin before ads, break-even ACoS, target ACoS, and implied max CPC at the target conversion rate. Worked example walks the math on ASIN B0CXYZ1234 after a supplier price change; blank copy is duplicated per ASIN per quarter.",
     category: "automation_tool",
     fileType: "md",
     fileUrl: "/downloads/job-ready-pack/acos-bid-calculator.md",
@@ -158,7 +159,7 @@ const RESOURCES: ResourceDef[] = [
     id: "res_jrp_ppc_account_onboarding_sop",
     title: "PPC Account Onboarding SOP",
     description:
-      "A repeatable SOP for day one of every new client engagement: access tier confirmation, two-factor setup, billing ownership, escalation contacts, reporting template pick, and the first-week checklist. In progress — placeholder shipped now.",
+      "A repeatable SOP for day one of every new client engagement: access tier confirmation, two-factor setup, billing ownership, escalation contacts, reporting template pick, and the first-week checklist. Worked example walks the Acme Co. kickoff; blank copy is filled in on the kickoff call and signed off in the recording.",
     category: "handout",
     fileType: "md",
     fileUrl: "/downloads/job-ready-pack/ppc-account-onboarding-sop.md",
