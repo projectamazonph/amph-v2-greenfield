@@ -20,7 +20,12 @@ A gap where competitors average 1.5 or below and you average 2 or above is an op
 <SelfCheck
   id="sc-8-3"
   prompt="On the gap matrix, competitors average 2.3 on brand term defense while your client averages 1.2. How do you read that cell?"
-  options={["An opportunity to double down", "A vulnerability to shore up first", "Neutral, keep watching", "A reason to cut that budget"]}
+  options={[
+    "An opportunity to double down",
+    "A vulnerability to shore up first",
+    "Neutral, keep watching",
+    "A reason to cut that budget",
+  ]}
   answerIndex={1}
   explanation="They are strong where you are weak, which is the cell that quietly costs you sales: shoppers looking for your client's brand can be won by someone else. Shore that up before chasing an easy win elsewhere."
 />
@@ -97,13 +102,13 @@ A gap analysis identifies where competitors are strong and where they're weak. T
 
 Score every dimension on the same four-point scale so the results are comparable. Every cell below uses only Strong, Medium, Weak, or Not using, nothing else, so the scoring rule can actually be applied to all of them.
 
-| Dimension | Competitor A | Competitor B | Us | Reading |
-|-----------|:-----------:|:-----------:|:--:|:-----------:|
-| Brand term defense | Strong | Medium | Weak | Vulnerability: shore up our own brand-term defense |
-| Long-tail keywords | Weak | Weak | Medium | Opportunity: aggressively target |
-| Video ads | Not using | Not using | Strong | Opportunity: double down |
-| Weekend bid adjustments | Weak | Weak | Strong | Opportunity: we run scheduled bid rules, they run flat bids, already ahead |
-| Sponsored Display | Not using | Weak | Strong | Opportunity: scale up; Competitor B is only lightly testing this |
+| Dimension               | Competitor A | Competitor B |   Us   |                                  Reading                                   |
+| ----------------------- | :----------: | :----------: | :----: | :------------------------------------------------------------------------: |
+| Brand term defense      |    Strong    |    Medium    |  Weak  |             Vulnerability: shore up our own brand-term defense             |
+| Long-tail keywords      |     Weak     |     Weak     | Medium |                      Opportunity: aggressively target                      |
+| Video ads               |  Not using   |  Not using   | Strong |                          Opportunity: double down                          |
+| Weekend bid adjustments |     Weak     |     Weak     | Strong | Opportunity: we run scheduled bid rules, they run flat bids, already ahead |
+| Sponsored Display       |  Not using   |     Weak     | Strong |      Opportunity: scale up; Competitor B is only lightly testing this      |
 
 New product launches don't fit this scale. Speed to market is a different thing from execution quality: a competitor can launch fast and badly, or slowly and well. Track it separately as a qualitative note (for example, "Brand B ships new variations faster than we do, worth watching") rather than forcing it into a Strong/Medium/Weak score.
 
@@ -148,14 +153,14 @@ Example:
 
 ### Common Insight-to-Action Mappings
 
-| If You Find... | Then Do This... | Track... |
-|---------------|-----------------|----------|
-| Competitors dominate Top of Search | Focus on Product Pages placement (less contested) | Placement ACoS |
-| Competitors ignore weekends | Begin weekend scheduled bidding with +20% bids, if your account supports it | Weekend CVR (conversion rate) |
-| Competitor's SOV dropping | Increase bids on their former strong terms | SOV recovery |
-| New competitor enters (aggressive) | Review your brand term bids, add defensive targeting | Brand term cost |
-| Competitor has video ads, we don't | Test one Sponsored Brands video campaign | Video vs. standard CTR |
-| Seasonal competitor pauses | Fill the gap with increased bids for the season | Seasonal ROAS (return on ad spend) |
+| If You Find...                     | Then Do This...                                                             | Track...                           |
+| ---------------------------------- | --------------------------------------------------------------------------- | ---------------------------------- |
+| Competitors dominate Top of Search | Focus on Product Pages placement (less contested)                           | Placement ACoS                     |
+| Competitors ignore weekends        | Begin weekend scheduled bidding with +20% bids, if your account supports it | Weekend CVR (conversion rate)      |
+| Competitor's SOV dropping          | Increase bids on their former strong terms                                  | SOV recovery                       |
+| New competitor enters (aggressive) | Review your brand term bids, add defensive targeting                        | Brand term cost                    |
+| Competitor has video ads, we don't | Test one Sponsored Brands video campaign                                    | Video vs. standard CTR             |
+| Seasonal competitor pauses         | Fill the gap with increased bids for the season                             | Seasonal ROAS (return on ad spend) |
 
 :::insight-router{id="competitive-insight-router" title="Route a market observation into a measurable action" reveal-mode="after-choice"}
 {"routes":[{"id":"long-tail-gap","signal":"Competitors weak on long-tail keywords","implication":"There may be lower-contest demand that still matches the product and offer.","evidence":"Search-term data, relevance, CPC, CVR, and the competitor gap score.","action":"Create an exact-match test for the strongest long-tail terms and compare CTR and ACoS with broad discovery.","owner":"PPC strategist"},{"id":"weekend-gap","signal":"Competitors ignore weekends","implication":"Weekend demand may be under-contested, but the account must support scheduled rules.","evidence":"Day-of-week spend, CVR, placement, and schedule-control eligibility.","action":"Run a bounded weekend bid test and track weekend CVR before expanding it.","owner":"Campaign operator"},{"id":"brand-risk","signal":"Competitors dominate our brand-term defense","implication":"We are vulnerable on demand we already earned.","evidence":"Brand-term SOV, placement reports, bids, and listing eligibility.","action":"Repair brand-term bids and listing readiness before funding broader conquesting.","owner":"Account lead"}]}
@@ -191,16 +196,19 @@ Action required: adjust campaigns today
 **Situation:** Kitchen brand, ₱600 product, 15% SOV in main category. Competitor A had 35% SOV.
 
 **Analysis using this workflow:**
+
 - Gap: Competitor A was weak on Sponsored Display
 - Gap: Competitor A didn't target long-tail prep phrases
 - Gap: Competitor A had flat bidding (no time-of-day scheduling)
 
 **Actions taken:**
+
 1. Created Sponsored Display campaign targeting Competitor A's ASINs
 2. Built exact match campaign for 20 long-tail prep phrases
 3. Confirmed scheduled bid rules were available on the account, then set evening bids +30% from 6-10PM
 
 **Results after 30 days:**
+
 - SOV increased from 15% to 22%
 - Sponsored Display campaign delivered 8% ACoS (best-performing campaign)
 - Long-tail campaign: 12% ACoS vs 22% category average
@@ -238,6 +246,7 @@ Action required: adjust campaigns today
 ## End of Module 8
 
 You've completed Competitive Intelligence. You now know how to:
+
 - Use Brand Analytics to discover search demand and audience insights
 - Calculate and interpret Share of Voice for strategic positioning
 - Convert competitive data into specific PPC campaign adjustments
@@ -300,4 +309,4 @@ Owner: Ryan Roland Dabao
 
 ## What to read next
 
-That's the end of the course. Apply these techniques in your next optimization cycle. The more you practice competitive analysis, the more intuitive it becomes.
+That's the end of Module 8, not the end of the course. Next is Lesson 9.1, The Weekly Routine, followed by Module 10, Reporting and Troubleshooting. Ultimate Transformation continues with Module 11, the VA workflow and capstone. Apply these techniques in your next optimization cycle: the more you practice competitive analysis, the more intuitive it becomes.
