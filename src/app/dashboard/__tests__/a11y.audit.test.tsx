@@ -23,6 +23,11 @@ const mockXpFindRecent = vi.fn();
 // here so the audit's render of the page resolves to the dashboard DOM
 // instead of crashing on an undefined port.
 const mockGetBestSimgridScore = vi.fn();
+// LEARN-053: the dashboard now also calls
+// container.getLearningHomeSummary.execute(...) to render the learning home
+// card. Stub it here; the default below resolves to a failed read, which hides
+// the card and keeps this audit on the dashboard's existing surface.
+const mockGetLearningHomeSummary = vi.fn();
 
 vi.mock("@/lib/auth", () => ({
   requireAuth: () => mockRequireAuth(),
@@ -50,6 +55,7 @@ vi.mock("@/composition/container", () => ({
     // simulator. Stub with a "no attempts" payload so the card renders
     // a row of "Not started" without crashing the dashboard render.
     getBestSimgridScore: { execute: mockGetBestSimgridScore },
+    getLearningHomeSummary: { execute: mockGetLearningHomeSummary },
   }),
 }));
 
@@ -160,6 +166,13 @@ describe("student dashboard accessibility audit", () => {
     mockXpSumForUser.mockReset();
     mockXpFindRecent.mockReset();
     mockGetBestSimgridScore.mockReset();
+    mockGetLearningHomeSummary.mockReset();
+    // LEARN-053: default to a failed summary read so the learning home section
+    // is hidden and the existing dashboard a11y surface stays unchanged.
+    mockGetLearningHomeSummary.mockResolvedValue({
+      ok: false,
+      error: { code: "unavailable", message: "stubbed" },
+    });
     mockRequireAuth.mockResolvedValue(makeUser());
     // Default: freshly-fetched user has already completed the welcome
     // tour, so the existing dashboard path renders (and not the
