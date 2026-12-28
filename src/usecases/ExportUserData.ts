@@ -39,6 +39,8 @@ import type {
 } from "@/ports/repositories/ISimulatorAttemptRepository";
 import type { IArtefactRepository } from "@/ports/repositories/IArtefactRepository";
 import type { IRetrievalCheckRepository } from "@/ports/repositories/IRetrievalCheckRepository";
+import type { ICapstoneRepository } from "@/ports/repositories/ICapstoneRepository";
+import type { CapstoneQueryError } from "@/ports/repositories/ICapstoneRepository";
 
 export interface ExportUserDataInput {
   userId: string;
@@ -54,7 +56,8 @@ export type ExportUserDataError =
   | XPEventError
   | ProgressEventError
   | QuizAttemptRepositoryError
-  | SimulatorAttemptError;
+  | SimulatorAttemptError
+  | CapstoneQueryError;
 
 type JsonPrimitive = string | number | boolean | null;
 type JsonValue = JsonPrimitive | JsonObject | readonly JsonValue[];
@@ -84,6 +87,10 @@ export interface UserDataExport {
   simulatorAttempts: readonly JsonObject[];
   artefacts: readonly JsonObject[];
   retrievalCheckAttempts: readonly JsonObject[];
+  /** LEARN-060: the latest pre-course diagnostic result, or null. */
+  diagnostic: JsonObject | null;
+  /** LEARN-060: every capstone submission row, newest first. */
+  capstoneSubmissions: readonly JsonObject[];
   notes: readonly string[];
 }
 
@@ -101,6 +108,7 @@ export interface ExportUserDataDeps {
   simulatorAttemptRepo: ISimulatorAttemptRepository;
   artefactRepo: IArtefactRepository;
   retrievalCheckRepo: IRetrievalCheckRepository;
+  capstoneRepo: ICapstoneRepository;
   clock: Clock;
 }
 
@@ -127,6 +135,8 @@ export class ExportUserData {
       simulatorAttempts,
       artefacts,
       retrievalCheckAttempts,
+      diagnostic,
+      capstoneSubmissions,
     ] = await Promise.all([
       this.deps.orderRepo.findByUserId(input.userId),
       this.deps.enrollmentRepo.findByUserId(input.userId),
@@ -138,6 +148,8 @@ export class ExportUserData {
       this.deps.simulatorAttemptRepo.findByUserId(input.userId),
       this.deps.artefactRepo.listByUser(input.userId),
       this.deps.retrievalCheckRepo.listByUser(input.userId),
+      this.deps.userRepo.getLatestDiagnostic(input.userId),
+      this.deps.capstoneRepo.listByUser(input.userId),
     ]);
 
     if (!orders.ok) return Result.err(orders.error);
@@ -150,6 +162,8 @@ export class ExportUserData {
     if (!simulatorAttempts.ok) return Result.err(simulatorAttempts.error);
     if (!artefacts.ok) return Result.err(artefacts.error);
     if (!retrievalCheckAttempts.ok) return Result.err(retrievalCheckAttempts.error);
+    if (!diagnostic.ok) return Result.err(diagnostic.error);
+    if (!capstoneSubmissions.ok) return Result.err(capstoneSubmissions.error);
 
     return Result.ok({
       exportedAt: this.deps.clock.now().toISOString(),
@@ -173,6 +187,8 @@ export class ExportUserData {
       simulatorAttempts: toJsonRecords(simulatorAttempts.value),
       artefacts: toJsonRecords(artefacts.value),
       retrievalCheckAttempts: toJsonRecords(retrievalCheckAttempts.value),
+      diagnostic: diagnostic.value ? toJsonRecord(diagnostic.value) : null,
+      capstoneSubmissions: toJsonRecords(capstoneSubmissions.value),
       notes: [],
     });
   }
@@ -180,4 +196,8 @@ export class ExportUserData {
 
 function toJsonRecords(values: readonly unknown[]): readonly JsonObject[] {
   return JSON.parse(JSON.stringify(values)) as JsonObject[];
+}
+
+function toJsonRecord(value: unknown): JsonObject {
+  return JSON.parse(JSON.stringify(value)) as JsonObject;
 }
