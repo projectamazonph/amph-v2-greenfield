@@ -1,6 +1,6 @@
 # Learning Experience 8.5 Build Plan
 
-**Status:** Wave 0 done, Wave 1 done, Wave 3 partial (LEARN-030, LEARN-032 to LEARN-035, LEARN-034 done), Wave 4 partial (LEARN-040 to LEARN-042 done)
+**Status:** Wave 0 done, Wave 1 done, Wave 2 done, Wave 3 done, Wave 4 done, Wave 5 done (LEARN-050, LEARN-052, LEARN-053 shipped; LEARN-051 tracked as a capability map)
 
 **Owner:** Ryan Roland Dabao
 
@@ -14,8 +14,8 @@
 - **Wave 1 (Zero-to-one onboarding):** Done. LEARN-010 (STORY-130), LEARN-011 to LEARN-013 (STORY-131), LEARN-014 (STORY-132), LEARN-015 (STORY-133) all shipped.
 - **Wave 2 (Consistent lesson delivery):** Done. LEARN-020 production schema shipped. LEARN-021 to LEARN-026 (Modules 0 to 5) shipped via STORY-117 to STORY-121, STORY-127, STORY-128. LEARN-027 to LEARN-029 (Modules 6 to 8) shipped via STORY-148: persisted retrieval checks in all nine lessons. The module worksheets and tool bridges for 6 to 8 were already in place.
 - **Wave 3 (Tool practice and saved evidence):** Done for the planned slice. LEARN-030 (STORY-134), LEARN-032 (STORY-136), LEARN-033 (STORY-135), LEARN-034 (STORY-140), LEARN-035 (STORY-137), LEARN-031 scenario packs (STORY-145) shipped.
-- **Wave 4 (Assessment, capstone, support):** Partial. LEARN-040 (STORY-138), LEARN-041 (STORY-141), LEARN-042 (STORY-142), LEARN-043 capstone submission and readiness (STORY-143), LEARN-044 reviewer queue (STORY-144) shipped. LEARN-045 (help route) not started.
-- **Wave 5 (Job-ready resource pack and learning home):** Planned.
+- **Wave 4 (Assessment, capstone, support):** Done. LEARN-040 (STORY-138), LEARN-041 (STORY-141), LEARN-042 (STORY-142), LEARN-043 capstone submission and readiness (STORY-143), LEARN-044 reviewer queue (STORY-144), LEARN-045 help route (PR #682) shipped.
+- **Wave 5 (Job-ready resource pack and learning home):** Done. LEARN-050 shipped all six resources (PR #683 for the first three, PR #753 for the remaining three). LEARN-052 dashboard resumes the next incomplete lesson and persists the pre-course diagnostic. LEARN-053 learning home summary ships on `/dashboard` (STORY-LEARN-053).
 - **Wave 6 (Measurement, beta, release):** Partial. LEARN-060 is shipped: the privacy-safe learning events are documented in `docs/LEARNING-EVENTS.md` and `ExportUserData` now includes `diagnostic` and `capstoneSubmissions` (STORY-LEARN-060). LEARN-061 (moderated beta), LEARN-062 (release scorecard) and LEARN-063 (production release gate) are operator/research steps with no code deliverable here.
 
 ## Why this plan exists

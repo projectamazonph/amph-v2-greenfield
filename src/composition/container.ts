@@ -171,6 +171,7 @@ import type { ICapstoneRepository } from "@/ports/repositories/ICapstoneReposito
 import { PrismaCapstoneRepository } from "@/infra/repositories/PrismaCapstoneRepository";
 import { SubmitCapstone } from "@/usecases/SubmitCapstone";
 import { GetCapstoneStatus } from "@/usecases/GetCapstoneStatus";
+import { GetLearningHomeSummary } from "@/usecases/GetLearningHomeSummary";
 // LEARN-044 (STORY-144): capstone reviewer workflow
 import { ListCapstoneReviewQueue } from "@/usecases/ListCapstoneReviewQueue";
 import { ReturnCapstoneForReview } from "@/usecases/ReturnCapstoneForReview";
@@ -576,6 +577,8 @@ export interface AppContainer {
   capstoneRepo: ICapstoneRepository;
   submitCapstone: SubmitCapstone;
   getCapstoneStatus: GetCapstoneStatus;
+  // LEARN-053: dashboard learning home summary
+  getLearningHomeSummary: GetLearningHomeSummary;
   // LEARN-044 (STORY-144): capstone reviewer workflow
   listCapstoneReviewQueue: ListCapstoneReviewQueue;
   returnCapstoneForReview: ReturnCapstoneForReview;
@@ -1498,6 +1501,16 @@ function buildProductionContainer(): AppContainer {
     capstoneRepo,
     submitCapstone: new SubmitCapstone({ capstoneRepo, artefactRepo, idGen, clock }),
     getCapstoneStatus: new GetCapstoneStatus({ capstoneRepo, artefactRepo }),
+    // LEARN-053: dashboard learning home summary
+    getLearningHomeSummary: new GetLearningHomeSummary({
+      enrollmentRepo,
+      courseRepo,
+      artefactRepo,
+      capstoneRepo,
+      simulatorAttemptRepo,
+      retrievalCheckRepo,
+      resourceRepo,
+    }),
     // LEARN-044 (STORY-144): capstone reviewer workflow
     listCapstoneReviewQueue: new ListCapstoneReviewQueue({ capstoneRepo }),
     returnCapstoneForReview: new ReturnCapstoneForReview({
